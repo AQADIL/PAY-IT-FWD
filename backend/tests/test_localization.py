@@ -131,7 +131,7 @@ def test_agent_plan_and_quote_use_request_language_without_translating_input(sys
 
 def test_all_declared_http_errors_have_exact_translations():
     missing = []
-    for filename in ['main.py', 'auth.py', 'services.py', 'agent.py']:
+    for filename in ['main.py', 'auth.py', 'services.py', 'agent.py', 'bridge.py']:
         path = Path(main.__file__).with_name(filename)
         for node in ast.walk(ast.parse(path.read_text(encoding='utf-8'))):
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'HTTPException':

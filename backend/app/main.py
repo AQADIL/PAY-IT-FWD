@@ -705,3 +705,5 @@ def block_user(payload: S.BlockInput, user: User = Depends(current_user), db: Se
 
 from .agent import router as agent_router
 app.include_router(agent_router, prefix='/api')
+from .bridge import router as bridge_router
+app.include_router(bridge_router, prefix='/api')
