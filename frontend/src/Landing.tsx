@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import {
-  AnimatePresence,
   motion,
   useMotionValueEvent,
   useReducedMotion,
   useScroll,
+  useSpring,
   useTransform,
 } from "motion/react";
 import {
@@ -15,94 +15,233 @@ import {
   Check,
   ChevronDown,
   Clock3,
-  Plus,
 } from "lucide-react";
 import { api, fh } from "./api";
 import type { Config } from "./api";
 import { Brand, ErrorNotice, LanguageSwitcher, Mascot } from "./ui";
 import { useLocale } from "./i18n";
 import { landingCopy } from "./locales/landing";
+import { experienceCopy } from "./locales/experience";
 import "./landing-v2.css";
+import "./landing-experience.css";
+
+const Hourglass = lazy(() => import("./Hourglass"));
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
 function HourJourney() {
   const { locale } = useLocale();
-  const copy = landingCopy[locale];
+  const copy = experienceCopy[locale];
   const track = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
   const [stage, setStage] = useState(0);
+  const [ready, setReady] = useState(false);
   const { scrollYProgress } = useScroll({
     target: track,
-    offset: ["start 25%", "end 80%"],
+    offset: ["start start", "end end"],
   });
-  const rotation = useTransform(scrollYProgress, [0, 1], [-18, 340]);
-  const coinX = useTransform(
-    scrollYProgress,
-    [0, 0.5, 1],
-    ["-45%", "45%", "-45%"],
+  const progress = useSpring(scrollYProgress, {
+    stiffness: 85,
+    damping: 28,
+    restDelta: 0.0001,
+  });
+  useMotionValueEvent(progress, "change", (value) =>
+    setStage(Math.min(3, Math.floor(Math.max(0, value) * 4))),
   );
-  useMotionValueEvent(scrollYProgress, "change", (value) => {
-    const next = Math.min(2, Math.floor(value * 3));
-    setStage((previous) => (previous === next ? previous : next));
-  });
+  useEffect(() => {
+    const node = track.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setReady(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "500px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   return (
-    <section id="how" className="lp-journey" ref={track}>
-      <div className="lp-journey-sticky">
+    <>
+      <div className="lp-story-intro">
         <h2>
-          {copy.storyTitle[0]}
+          {copy.title[0]}
           <br />
-          <span>{copy.storyTitle[1]}</span>
+          <span>{copy.title[1]}</span>
         </h2>
-        <p>{copy.storyIntro}</p>
-        <div className="lp-hour-stage" aria-hidden="true">
-          <svg className="lp-orbit-path" viewBox="0 0 400 260">
-            <ellipse cx="200" cy="130" rx="180" ry="85" />
-          </svg>
-          <motion.div
-            className="lp-hour-token"
-            style={reduced ? undefined : { rotate: rotation, x: coinX }}
-          >
-            <Clock3 />
-            <strong>FH</strong>
-          </motion.div>
-          <Mascot
-            pose={stage === 0 ? "guide" : stage === 1 ? "celebrate" : "wave"}
-            className="lp-journey-mascot"
-          />
-          <AnimatePresence mode="wait">
-            <motion.span
-              key={stage}
-              className="lp-stage-word"
-              initial={reduced ? false : { y: 12, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: -12, opacity: 0 }}
-            >
-              {copy.steps[stage].verb}
-            </motion.span>
-          </AnimatePresence>
-        </div>
-        <div className="lp-journey-progress" aria-hidden="true">
-          <motion.span style={{ scaleX: reduced ? 1 : scrollYProgress }} />
-        </div>
+        <p>{copy.intro}</p>
       </div>
-      <div className="lp-journey-chapters">
-        {copy.steps.map((step, index) => (
-          <article
-            className="lp-chapter"
-            key={index}
-            data-active={stage === index}
-          >
-            <span className="lp-step-index">
-              {String(index + 1).padStart(2, "0")}
-              <ArrowDown size={20} />
+      <section
+        id="how"
+        className="lp-hour-story"
+        ref={track}
+        data-reduced={!!reduced}
+      >
+        <div className="lp-hour-pinned">
+          <div className="lp-hour-object">
+            <div className="lp-hour-halo" aria-hidden="true" />
+            {ready && (
+              <Suspense
+                fallback={
+                  <div className="hourglass-loading" aria-hidden="true">
+                    <Clock3 />
+                  </div>
+                }
+              >
+                <Hourglass progress={progress} reduced={!!reduced} />
+              </Suspense>
+            )}
+            <div className="lp-hour-caption" aria-hidden="true">
+              <span>FH</span>
+              <span>{copy.chapters[stage].verb}</span>
+            </div>
+            <span className="lp-hour-scroll">
+              <ArrowDown size={16} />
+              {copy.scroll}
             </span>
-            <h3>{step.title}</h3>
-            <p>{step.body}</p>
-            <span className="lp-chapter-note">
-              <Check size={17} />
-              {step.note}
-            </span>
+          </div>
+          <div className="lp-story-content">
+            <ol className="lp-story-stops" aria-label={landingCopy[locale].how}>
+              {copy.chapters.map((chapter, index) => (
+                <li
+                  key={index}
+                  data-active={stage === index}
+                  data-passed={stage > index}
+                >
+                  <a
+                    href={`#hour-${index}`}
+                    aria-current={stage === index ? "step" : undefined}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      const node = track.current;
+                      if (!node || reduced) {
+                        document
+                          .getElementById(`hour-${index}`)
+                          ?.scrollIntoView();
+                        return;
+                      }
+                      const top =
+                        node.getBoundingClientRect().top + window.scrollY;
+                      window.scrollTo({
+                        top:
+                          top +
+                          (node.offsetHeight - window.innerHeight) *
+                            (index / 4 + 0.035),
+                        behavior: "smooth",
+                      });
+                    }}
+                  >
+                    <span>{index + 1}</span>
+                    <span>{chapter.verb}</span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+            <div className="lp-story-panels">
+              {copy.chapters.map((chapter, index) => (
+                <motion.article
+                  id={`hour-${index}`}
+                  key={index}
+                  className="lp-story-panel"
+                  data-active={stage === index}
+                  aria-hidden={!reduced && stage !== index}
+                  initial={false}
+                  animate={
+                    reduced
+                      ? {}
+                      : {
+                          opacity: stage === index ? 1 : 0,
+                          y: stage === index ? 0 : stage > index ? -25 : 35,
+                          filter: stage === index ? "blur(0px)" : "blur(4px)",
+                        }
+                  }
+                  transition={{ duration: 0.55, ease }}
+                >
+                  <h3>{chapter.title}</h3>
+                  <p>{chapter.body}</p>
+                  <span className="lp-story-note">
+                    <Check size={17} />
+                    {chapter.note}
+                  </span>
+                </motion.article>
+              ))}
+            </div>
+            <div className="lp-story-guide">
+              <Mascot
+                pose={
+                  stage === 3 ? "celebrate" : stage === 2 ? "read" : "guide"
+                }
+              />
+              <div className="lp-story-line" aria-hidden="true">
+                <motion.span style={{ scaleX: reduced ? 1 : progress }} />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}
+
+function FrequentlyAsked({ config }: { config: Config | null }) {
+  const { locale } = useLocale();
+  const copy = experienceCopy[locale];
+  const reduced = useReducedMotion();
+  const [open, setOpen] = useState<number | null>(0);
+  const questions = [
+    ...copy.questions,
+    ...(config?.categories.length
+      ? [{ question: copy.categoryQuestion, answer: copy.categoryAnswer }]
+      : []),
+  ];
+  return (
+    <section className="lp-faq" id="faq">
+      <div className="lp-faq-heading">
+        <h2>{copy.faqTitle}</h2>
+        <p>{copy.faqIntro}</p>
+        <Mascot pose="read" />
+      </div>
+      <div className="lp-faq-list">
+        {questions.map((item, index) => (
+          <article className="lp-faq-item" key={index}>
+            <h3>
+              <button
+                type="button"
+                aria-expanded={open === index}
+                aria-controls={`faq-answer-${index}`}
+                id={`faq-question-${index}`}
+                onClick={() => setOpen(open === index ? null : index)}
+              >
+                {item.question}
+                <ChevronDown size={20} />
+              </button>
+            </h3>
+            <motion.div
+              id={`faq-answer-${index}`}
+              role="region"
+              aria-labelledby={`faq-question-${index}`}
+              className="lp-faq-answer"
+              inert={open !== index}
+              initial={false}
+              animate={{
+                height: open === index ? "auto" : 0,
+                opacity: open === index ? 1 : 0,
+              }}
+              transition={{ duration: reduced ? 0 : 0.34, ease }}
+            >
+              <div>
+                <p>{item.answer}</p>
+                {index === copy.questions.length && (
+                  <ul>
+                    {config?.categories.map((category) => (
+                      <li key={category.id}>{category.label}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </motion.div>
           </article>
         ))}
       </div>
@@ -264,13 +403,13 @@ export default function Landing({
 }) {
   const { locale } = useLocale();
   const copy = landingCopy[locale];
+  const experience = experienceCopy[locale];
   const hero = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
   const { scrollYProgress } = useScroll({
     target: hero,
     offset: ["start start", "end start"],
   });
-  const artY = useTransform(scrollYProgress, [0, 1], [0, 100]);
   const arrowRotate = useTransform(scrollYProgress, [0, 1], [-22, 25]);
   return (
     <div className="lp" lang={locale}>
@@ -286,6 +425,7 @@ export default function Landing({
         <nav>
           <a href="#how">{copy.how}</a>
           <a href="#trust">{copy.trust}</a>
+          <a href="#faq">{experience.faqNav}</a>
         </nav>
         <div className="lp-nav-actions">
           <LanguageSwitcher />
@@ -333,7 +473,9 @@ export default function Landing({
             </div>
             <motion.div
               className="lp-hero-art"
-              style={reduced ? undefined : { y: artY }}
+              initial={reduced ? false : { y: 18, opacity: 0.3 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ duration: 1.1, ease }}
             >
               <img
                 src="/fwd-forward.webp"
@@ -345,16 +487,6 @@ export default function Landing({
             </motion.div>
           </div>
         </section>
-        {!!config?.categories.length && (
-          <div className="lp-categories">
-            {config.categories.map((category) => (
-              <span key={category.id}>
-                {category.label}
-                <Plus size={16} aria-hidden="true" />
-              </span>
-            ))}
-          </div>
-        )}
         <HourJourney />
         <TimeCalculator />
         <section className="lp-plan">
@@ -373,17 +505,17 @@ export default function Landing({
           </div>
           <div className="lp-plan-copy">
             <h2>
-              {copy.planTitle[0]}
+              {experience.bridgeTitle[0]}
               <br />
-              <span>{copy.planTitle[1]}</span>
+              <span>{experience.bridgeTitle[1]}</span>
             </h2>
-            <p>{copy.planBody}</p>
+            <p>{experience.bridgeBody}</p>
             <button
               type="button"
               className="button primary lp-cta"
               onClick={start}
             >
-              {copy.planAction}
+              {experience.bridgeAction}
               <ArrowUpRight size={20} />
             </button>
           </div>
@@ -405,6 +537,7 @@ export default function Landing({
             ))}
           </div>
         </section>
+        <FrequentlyAsked config={config} />
         <section className="lp-closing">
           <div className="lp-closing-title">
             <h2>
