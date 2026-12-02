@@ -10,11 +10,12 @@ import tempfile
 def isolated_app_database():
     if 'app.db' in sys.modules:
         raise RuntimeError('Run this optional manual check in a fresh Python process.')
-    previous = {key: os.environ.get(key) for key in ('DATA_DIR', 'DATABASE_URL')}
+    previous = {key: os.environ.get(key) for key in ('DATA_DIR', 'DATABASE_URL', 'DEMO_SEED')}
     with tempfile.TemporaryDirectory(prefix='payitfwd-manual-') as temporary:
         database = None
         try:
             os.environ['DATA_DIR'] = temporary
+            os.environ['DEMO_SEED'] = 'false'
             os.environ['DATABASE_URL'] = f'sqlite:///{(Path(temporary) / "integration.db").as_posix()}'
             database = import_module('app.db')
             database.initialize()
