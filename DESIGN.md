@@ -64,4 +64,3 @@ An AI plan is a proposal. The person chooses the action, and the server validate
 Keep `PRODUCT.md`, locale dictionaries and backend behavior consistent. Update tokens and consumers together. Preserve the no-people-photo direction, responsive navigation, genuine API data, reduced motion and explicit transaction states.
 
 The earlier [source review](docs/DESIGN_REVIEW.md) remains useful as a record of v1 integration defects. It is not a visual acceptance report for this redesign.
-

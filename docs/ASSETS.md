@@ -27,5 +27,3 @@ Files: `fwd-plan.png`, `fwd-plan.webp`.
 Reference: the project's earlier generated hourglass character; no external identity reference. Transparent background requested. Exact prompt:
 
 > Use the referenced hourglass characters as identity reference: same friendly hourglass anatomy, oval eyes, tiny smile, rubber hose arms and oversize shoes. Redesign palette for PAY IT FWD's new bold editorial identity: charcoal black frame, warm white glass, brilliant tangerine orange sand, orange soles, warm white edge accents, absolutely NO green or lime. A sophisticated playful screenprinted cartoon with crisp confident silhouette, extremely subtle grain, no glossy generic 3D. No text, no letters, no numbers, no logos. Entire character fully visible with margins; transparent background, clean alpha, no background scene. Square standalone character illustration for a plan-making helper. One Fwd character thoughtfully studying a blank folded warm white paper map held in hands. A small orange compass star on the page, no text or drawn UI. Engaged curious expression, one foot raised, active friendly pose. Character only, fully visible, clean transparent background.
-
-
