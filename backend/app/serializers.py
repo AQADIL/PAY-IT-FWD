@@ -4,7 +4,8 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import aliased
 
 from .auth import utc
-from .models import User, Offer, Review, TaskApproval, now
+from .localization import t
+from .models import BookingEvent, User, Offer, Review, TaskApproval, now
 from .pricing import fh, offer_price_units
 from .services import TASK_CLAIM_TTL_HOURS
 
@@ -37,10 +38,14 @@ def offer_data(offer, db):
 def booking_data(booking, db):
     customer = db.get(User, booking.customer_id)
     provider = db.get(User, booking.provider_id)
+    reason = booking.reason
+    if reason and booking.status in ('review', 'cancelled') and booking.resolved_by is None and db.scalar(select(BookingEvent.id).where(BookingEvent.booking_id == booking.id,
+            BookingEvent.actor_id.is_(None), BookingEvent.text == reason).limit(1)):
+        reason = t(reason)
     return {key: getattr(booking, key) for key in ('id', 'offer_id', 'title', 'scope', 'minutes', 'customer_id',
            'provider_id', 'status', 'reason', 'customer_confirmed', 'provider_confirmed', 'customer_started',
            'provider_started', 'rule_version', 'founder_backed')} | {
-        'customer_name': customer.name, 'provider_name': provider.name, 'price_fh': fh(booking.price_units),
+        'customer_name': customer.name, 'provider_name': provider.name, 'price_fh': fh(booking.price_units), 'reason': reason,
         'scheduled_at': iso(booking.scheduled_at), 'created_at': iso(booking.created_at),
         'settled_fh': fh(booking.settled_units) if booking.settled_units is not None else None,
         'settled_at': iso(booking.settled_at), 'resolved_by': booking.resolved_by}
@@ -51,5 +56,6 @@ def task_data(task, db):
     return {key: getattr(task, key) for key in ('id', 'title', 'description', 'minutes', 'skill', 'mental',
              'physical', 'status', 'claimant_id', 'creator_id', 'evidence', 'status_reason')} | {
         'price_fh': fh(task.price_units), 'approvals': approvals, 'approval_count': len(approvals),
+        'status_reason': t(task.status_reason),
         'due_at': iso(utc(task.claimed_at) + timedelta(hours=TASK_CLAIM_TTL_HOURS)) if task.claimed_at else None,
         'created_at': iso(task.created_at)}

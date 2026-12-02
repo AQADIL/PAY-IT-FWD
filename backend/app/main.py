@@ -11,10 +11,12 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import schemas as S
 from .auth import COOKIE_NAME, create_session, current_user, founder, hash_password, moderator, rate_limit, utc, verify_password
 from .db import get_db, initialize
+from .localization import SUPPORTED_LANGUAGES, current_language, event_text, negotiate_language, t, validation_message
 from .models import Appeal, Block, Booking, BookingEvent, CommunityTask, Fund, LedgerEntry, LoginSession, Message, ModerationLog, Offer, Review, TaskApproval, User, now
 from .pricing import CATEGORIES, RULE_VERSION, fh, offer_price_units, price_units, quote
 from .serializers import booking_data, iso, offer_data, task_data, user_data
@@ -31,7 +33,7 @@ app = FastAPI(title='PAY IT FWD API', version='1.0.0', lifespan=lifespan)
 configured_origins = [value.strip().rstrip('/') for value in os.environ.get('ALLOWED_ORIGINS', '').split(',') if value.strip()]
 if configured_origins:
     app.add_middleware(CORSMiddleware, allow_origins=configured_origins, allow_credentials=True,
-                       allow_methods=['GET', 'POST', 'PATCH', 'DELETE'], allow_headers=['Content-Type', 'X-CSRF-Token'])
+                       allow_methods=['GET', 'POST', 'PATCH', 'DELETE'], allow_headers=['Content-Type', 'X-CSRF-Token', 'Accept-Language'])
 
 
 @app.middleware('http')
@@ -41,10 +43,10 @@ async def request_security(request: Request, call_next):
         forwarded_proto = request.headers.get('x-forwarded-proto')
         own_origin = f'{forwarded_proto or request.url.scheme}://{request.headers.get("host", request.url.netloc)}'
         if origin and origin.rstrip('/') not in [*configured_origins, own_origin]:
-            return JSONResponse({'detail': 'Источник запроса не разрешён'}, status_code=403)
+            return JSONResponse({'detail': t('Источник запроса не разрешён')}, status_code=403)
         length = request.headers.get('content-length')
         if length and (not length.isdigit() or int(length) > 131072):
-            return JSONResponse({'detail': 'Запрос слишком большой'}, status_code=413)
+            return JSONResponse({'detail': t('Запрос слишком большой')}, status_code=413)
     response = await call_next(request)
     response.headers['X-Content-Type-Options'] = 'nosniff'
     response.headers['Referrer-Policy'] = 'same-origin'
@@ -52,22 +54,42 @@ async def request_security(request: Request, call_next):
     return response
 
 
+@app.middleware('http')
+async def request_language(request: Request, call_next):
+    language = negotiate_language(request.headers.get('Accept-Language'))
+    request.state.language = language
+    token = current_language.set(language)
+    try:
+        response = await call_next(request)
+        response.headers['Content-Language'] = language
+        vary = [part.strip() for part in response.headers.get('Vary', '').split(',') if part.strip()]
+        if 'accept-language' not in {part.lower() for part in vary}:
+            vary.append('Accept-Language')
+        response.headers['Vary'] = ', '.join(vary)
+        return response
+    finally:
+        current_language.reset(token)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def localized_http_error(request, error):
+    detail = t(error.detail) if isinstance(error.detail, str) else t('Неверный формат запроса')
+    return JSONResponse({'detail': detail}, status_code=error.status_code, headers=error.headers)
+
+
 @app.exception_handler(RequestValidationError)
 async def invalid_input(request, error):
-    errors = error.errors()
-    first = errors[0]
-    field = '.'.join(str(part) for part in first['loc'] if part != 'body')
-    return JSONResponse({'detail': f'Проверьте поле {field}: {first["msg"]}'}, status_code=422)
+    return JSONResponse({'detail': validation_message(error.errors()[0])}, status_code=422)
 
 
 @app.exception_handler(IntegrityError)
 async def integrity_error(request, error):
-    return JSONResponse({'detail': 'Действие конфликтует с текущими данными. Обновите страницу.'}, status_code=409)
+    return JSONResponse({'detail': t('Действие конфликтует с текущими данными. Обновите страницу.')}, status_code=409)
 
 
 @app.exception_handler(SQLAlchemyError)
 async def database_error(request, error):
-    return JSONResponse({'detail': 'База данных временно недоступна. Повторите действие.'}, status_code=503)
+    return JSONResponse({'detail': t('База данных временно недоступна. Повторите действие.')}, status_code=503)
 
 
 @app.get('/api/health')
@@ -78,7 +100,9 @@ def health(db: Session = Depends(get_db)):
 
 @app.get('/api/config')
 def config():
-    return {'categories': CATEGORIES, 'community_name': os.environ.get('COMMUNITY_NAME', 'PAY IT FWD'),
+    return {'categories': [{'id': category['id'], 'label': t(category['label'])} for category in CATEGORIES],
+            'language': current_language.get(), 'supported_languages': list(SUPPORTED_LANGUAGES),
+            'community_name': os.environ.get('COMMUNITY_NAME', 'PAY IT FWD'),
             'fund_limit_fh': fh(FUND_LIMIT_UNITS), 'quote_rule_version': RULE_VERSION,
             'task_claim_ttl_hours': TASK_CLAIM_TTL_HOURS,
             'pricing_provisional': True, 'minimum_age': 18, 'allowed_modes': ['online', 'public']}
@@ -168,7 +192,7 @@ def create_offer(payload: S.OfferInput, user: User = Depends(current_user), db: 
 
 
 @app.post('/api/quotes/preview')
-def preview(payload: S.QuoteInput, user: User = Depends(current_user)):
+def preview(payload: S.QuoteInput):
     return quote(**payload.model_dump())
 
 
@@ -250,7 +274,7 @@ def booking_detail(booking_id: str, user: User = Depends(current_user), db: Sess
     messages = [{'id': m.id, 'sender_id': m.sender_id, 'sender_name': db.get(User, m.sender_id).name,
                  'text': m.text, 'created_at': iso(m.created_at)} for m in db.scalars(
                      select(Message).where(Message.booking_id == booking.id).order_by(Message.created_at))]
-    events = [{'id': e.id, 'actor_id': e.actor_id, 'action': e.action, 'text': e.text, 'created_at': iso(e.created_at)}
+    events = [{'id': e.id, 'actor_id': e.actor_id, 'action': e.action, 'text': event_text(e.action, e.text, e.actor_id), 'created_at': iso(e.created_at)}
               for e in db.scalars(select(BookingEvent).where(BookingEvent.booking_id == booking.id).order_by(BookingEvent.created_at))
               if e.action != 'evidence' or e.actor_id == user.id
               or (user.role in ('moderator', 'founder') and user.id not in (booking.customer_id, booking.provider_id))]
@@ -314,7 +338,7 @@ def booking_action(booking_id: str, payload: S.ActionInput, user: User = Depends
         if booking.status in ('disputed', 'review'):
             raise HTTPException(409, 'Обмен уже передан на независимое рассмотрение')
         if booking.status in ('requested', 'confirmed') and not (booking.customer_started or booking.provider_started):
-            release(db, booking, user.id, payload.reason or 'Отмена до начала работы')
+            release(db, booking, user.id, payload.reason or t('Отмена до начала работы'))
         else:
             if len(payload.reason) < 10:
                 raise HTTPException(422, 'Опишите обстоятельства отмены, минимум 10 символов')
@@ -618,7 +642,7 @@ def return_task(task_id: str, payload: S.MessageInput, user: User = Depends(foun
         db.delete(approval)
     task.status = 'claimed'
     task.claimed_at = now()
-    task.evidence += '\n\nЗамечание проверяющего: ' + payload.text
+    task.evidence += '\n\n' + t('Замечание проверяющего: ') + payload.text
     db.commit()
     return task_data(task, db)
 

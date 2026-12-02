@@ -180,7 +180,7 @@ def test_money_is_server_derived_and_future_earning_is_conditional(db):
     assert result['steps'][1]['fh'] == '1.75'
     assert result['steps'][1]['status'] == 'earn_first'
     assert any('0.25 FH' in item for item in result['constraints'])
-    assert any('двух подтверждений' in item for item in result['constraints'])
+    assert any('two approvals' in item for item in result['constraints'])
     assert me.available_units == 0
     assert me.held_units == 0
 
