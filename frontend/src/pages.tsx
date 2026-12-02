@@ -63,7 +63,9 @@ function Status({ value }: { value: string }) {
     </span>
   );
 }
-function ScoreFields() {
+function ScoreFields({
+  values,
+}: { values?: Partial<Pick<Offer, "skill" | "mental" | "physical">> } = {}) {
   useLocale();
   return (
     <div className="form-grid three">
@@ -93,7 +95,12 @@ function ScoreFields() {
         },
       ].map((field) => (
         <Field key={field.name} label={field.label}>
-          <select name={field.name} defaultValue="0">
+          <select
+            name={field.name}
+            defaultValue={String(
+              values?.[field.name as "skill" | "mental" | "physical"] ?? 0,
+            )}
+          >
             {field.options.map((label, value) => (
               <option key={value} value={value}>
                 {label}
@@ -234,11 +241,11 @@ export function HomePage({ user, navigate }: PageProps) {
           </span>
           <ChevronRight />
         </button>
-        <button onClick={() => navigate("profile")}>
+        <button onClick={() => navigate("bridge")}>
           <HandHeart />
           <span>
-            <strong>{p("addYourSkills")}</strong>
-            <small>{p("helpYourPlannerFindASuitableTask")}</small>
+            <strong>{p("homeBridgeTitle")}</strong>
+            <small>{p("homeBridgeHint")}</small>
           </span>
           <ChevronRight />
         </button>
@@ -469,16 +476,35 @@ export function ExplorePage({ user, config, refreshUser }: PageProps) {
     </>
   );
 }
-function OfferForm({
+export type OfferDraft = Partial<
+  Pick<
+    Offer,
+    | "title"
+    | "description"
+    | "category"
+    | "minutes"
+    | "skill"
+    | "mental"
+    | "physical"
+    | "mode"
+    | "city"
+    | "availability"
+    | "evidence_url"
+  >
+>;
+
+export function OfferForm({
   user,
   config,
   close,
   saved,
+  draft,
 }: {
   user: User;
   config: Config | null;
   close: () => void;
   saved: () => void;
+  draft?: OfferDraft;
 }) {
   useLocale();
   const submission = useSubmission();
@@ -488,8 +514,8 @@ function OfferForm({
   const [quote, setQuote] = useState<any>(null);
   const [quoteError, setQuoteError] = useState("");
   const [quoteBusy, setQuoteBusy] = useState(false);
-  const [meetingMode, setMeetingMode] = useState("online");
-  const [offerTitle, setOfferTitle] = useState("");
+  const [meetingMode, setMeetingMode] = useState(draft?.mode || "online");
+  const [offerTitle, setOfferTitle] = useState(draft?.title || "");
   const formRef = useRef<HTMLFormElement>(null);
   const previewSequence = useRef(0);
   const headings = [p("wizardOne"), p("wizardTwo"), p("wizardThree")];
@@ -655,8 +681,9 @@ function OfferForm({
               <input
                 name="title"
                 required
-                minLength={5}
-                maxLength={140}
+                minLength={4}
+                maxLength={160}
+                defaultValue={draft?.title}
                 placeholder={p("forExampleReviewYourCvTogether")}
               />
             </Field>
@@ -665,13 +692,18 @@ function OfferForm({
                 name="description"
                 required
                 minLength={20}
-                maxLength={3000}
+                maxLength={5000}
+                defaultValue={draft?.description}
                 rows={4}
                 placeholder={p("describeTheResultWhatIsIncludedAnd")}
               />
             </Field>
             <Field label={p("category")}>
-              <select name="category" required defaultValue="">
+              <select
+                name="category"
+                required
+                defaultValue={draft?.category || ""}
+              >
                 <option value="" disabled>
                   {p("chooseOne")}
                 </option>
@@ -696,11 +728,11 @@ function OfferForm({
                 min={15}
                 max={480}
                 step={15}
-                defaultValue={60}
+                defaultValue={draft?.minutes ?? 60}
                 required
               />
             </Field>
-            <ScoreFields />
+            <ScoreFields values={draft} />
             <button
               type="button"
               className="button outline"
@@ -805,7 +837,7 @@ function OfferForm({
                 <input
                   name="city"
                   maxLength={100}
-                  defaultValue={user.city}
+                  defaultValue={draft?.city || user.city}
                   required={meetingMode === "public"}
                 />
               </Field>
@@ -813,6 +845,7 @@ function OfferForm({
             <Field label={p("whenAreYouAvailable")}>
               <input
                 name="availability"
+                defaultValue={draft?.availability}
                 required
                 maxLength={500}
                 placeholder={p("daysTimesAndTimeZone")}
@@ -824,6 +857,7 @@ function OfferForm({
             >
               <input
                 name="evidence_url"
+                defaultValue={draft?.evidence_url}
                 type="url"
                 maxLength={2000}
                 placeholder={p("linkToWorkOrPortfolio")}

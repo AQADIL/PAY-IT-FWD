@@ -1,6 +1,16 @@
 import { getLocale } from "../i18n";
 
 const copy = {
+  homeBridgeTitle: {
+    en: "Build your Time Bridge",
+    kk: "Уақыт көпіріңді құр",
+    ru: "Построить мост времени",
+  },
+  homeBridgeHint: {
+    en: "See how your help can fund the help you need",
+    kk: "Өз көмегің қажет көмектің құнын қалай өтейтінін көр",
+    ru: "Посмотри, как твоя помощь оплатит нужную тебе",
+  },
   greeting: {
     en: "{name}, what’s your next move?",
     kk: "{name}, келесі қадамың қандай?",

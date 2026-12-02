@@ -557,6 +557,8 @@ textarea::placeholder {
   padding: 26px 12px 19px;
   border-right: 1px solid var(--line);
   background: var(--surface);
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 .desktop-rail > .brand {
   height: 48px;
@@ -601,6 +603,34 @@ textarea::placeholder {
 }
 .rail-link.active {
   color: var(--on-accent);
+}
+.rail-link.rail-bridge {
+  background: var(--accent-soft);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.rail-link.rail-bridge:hover {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.rail-link.rail-bridge.active {
+  color: var(--on-accent);
+}
+.rail-bridge-emblem {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  width: 42px;
+}
+.rail-bridge-emblem > svg:first-child {
+  transform: translateX(-7px);
+}
+.rail-bridge-emblem > .mascot-silhouette {
+  position: absolute;
+  width: 25px;
+  height: 30px;
+  right: -5px;
+  top: -4px;
 }
 .rail-active {
   position: absolute;
@@ -2311,6 +2341,9 @@ textarea::placeholder {
   position: relative;
   z-index: 2;
 }
+.auth-story-text {
+  position: relative;
+}
 .auth-story h1 {
   font-family: var(--font-display);
   font-size: clamp(43px, 4.8vw, 74px);
@@ -2373,23 +2406,6 @@ textarea::placeholder {
   justify-content: center;
   min-width: 0;
 }
-.auth-curtain {
-  position: absolute;
-  inset: 0;
-  background: var(--accent);
-  z-index: 5;
-  pointer-events: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.auth-curtain > span {
-  font-family: var(--font-display);
-  font-weight: 750;
-  font-size: 120px;
-  letter-spacing: -0.04em;
-  color: var(--on-accent);
-}
 .auth-mode-switch {
   display: flex;
   align-items: center;
@@ -2425,6 +2441,7 @@ textarea::placeholder {
   z-index: 0;
 }
 .auth-form-content {
+  position: relative;
   max-width: 450px;
   margin: 0 auto;
   width: 100%;
@@ -2436,16 +2453,43 @@ textarea::placeholder {
   min-height: 78px;
   margin-bottom: 22px;
 }
-.auth-guide > .mascot-silhouette {
+.auth-guide-character {
   width: 61px;
   height: 72px;
   flex-shrink: 0;
+}
+.auth-guide-character > .mascot-silhouette {
+  width: 100%;
+  height: 100%;
 }
 .auth-guide > span {
   font-size: 12px;
   color: var(--muted);
   line-height: 1.5;
   max-width: 180px;
+}
+.auth-panel-stack {
+  position: relative;
+  perspective: 1000px;
+}
+.auth-panel {
+  width: 100%;
+  transform-origin: center top;
+}
+.auth-panel[aria-hidden="true"] {
+  pointer-events: none;
+}
+.auth-panel .field > span:first-child {
+  transition: color 180ms ease;
+}
+.auth-panel .field:focus-within > span:first-child {
+  color: var(--ink);
+}
+.auth-panel input {
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    background-color 180ms ease;
 }
 .auth-form-heading h2 {
   font-size: 43px;
@@ -2567,6 +2611,29 @@ textarea::placeholder {
 }
 .auth-scene .checkbox-label {
   margin-top: 19px;
+}
+@media (min-width: 761px) and (max-height: 800px) {
+  .desktop-rail {
+    padding-top: 17px;
+    padding-bottom: 15px;
+  }
+  .desktop-rail > .brand {
+    margin-bottom: 20px;
+    flex-shrink: 0;
+  }
+  .desktop-rail nav {
+    gap: 4px;
+  }
+  .desktop-rail nav .rail-link {
+    min-height: 60px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    flex-shrink: 0;
+  }
+  .rail-bottom {
+    gap: 8px;
+    padding-top: 20px;
+  }
 }
 @media (min-width: 1600px) {
   .page-content {
@@ -2989,6 +3056,12 @@ textarea::placeholder {
   .bottom-nav > button.active {
     color: var(--ink);
   }
+  .bottom-nav > .bottom-bridge:not(.active) > svg {
+    border-radius: 7px;
+    background: var(--accent-soft);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+    color: var(--ink);
+  }
   .bottom-active {
     position: absolute;
     width: 37px;
@@ -3059,9 +3132,6 @@ textarea::placeholder {
   }
   .auth-zero-note {
     margin-top: 23px;
-  }
-  .auth-curtain > span {
-    font-size: 100px;
   }
   .dialog {
     width: calc(100% - 24px);
@@ -3666,7 +3736,7 @@ textarea::placeholder {
     min-height: 71px;
     margin-bottom: 22px;
   }
-  .auth-guide > .mascot-silhouette {
+  .auth-guide-character {
     width: 58px;
     height: 68px;
   }

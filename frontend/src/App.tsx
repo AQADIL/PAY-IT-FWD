@@ -3,6 +3,7 @@ import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import {
   ArrowUpRight,
   Compass,
+  GitMerge,
   HandHeart,
   Home,
   LogOut,
@@ -14,12 +15,20 @@ import {
 } from "lucide-react";
 import { api, post, fh, ApiError } from "./api";
 import type { Config, User } from "./api";
-import { Brand, ErrorNotice, LanguageSwitcher, Loading, Mark } from "./ui";
+import {
+  Brand,
+  ErrorNotice,
+  LanguageSwitcher,
+  Loading,
+  Mark,
+  Mascot,
+} from "./ui";
 import { getLocale, LocaleProvider, useLocale } from "./i18n";
 import { shellCopy } from "./locales/auth";
 import { uiCopy } from "./locales/ui";
 import Landing from "./Landing";
 const Auth = lazy(() => import("./Auth"));
+const Bridge = lazy(() => import("./Bridge"));
 function lazyPage(name: keyof typeof import("./pages")) {
   return lazy(async () => ({ default: (await import("./pages"))[name] }));
 }
@@ -36,6 +45,7 @@ type Route =
   | "explore"
   | "bookings"
   | "wallet"
+  | "bridge"
   | "community"
   | "profile"
   | "moderation";
@@ -44,6 +54,7 @@ const routes: Route[] = [
   "explore",
   "bookings",
   "wallet",
+  "bridge",
   "community",
   "profile",
   "moderation",
@@ -53,8 +64,10 @@ const navItems = [
   { id: "explore", short: "shortExplore", icon: Compass },
   { id: "bookings", short: "shortBookings", icon: HandHeart },
   { id: "wallet", short: "shortWallet", icon: Wallet },
+  { id: "bridge", short: "shortBridge", icon: GitMerge },
   { id: "community", short: "shortCommunity", icon: Plus },
 ] as const;
+const mobileNavItems = navItems.filter((item) => item.id !== "community");
 function routeFromHash() {
   const value = location.hash.slice(2).split("?")[0] as Route;
   return routes.includes(value) ? value : "home";
@@ -206,7 +219,7 @@ function AppSurface() {
                 <button
                   type="button"
                   key={item.id}
-                  className={`rail-link ${route === item.id ? "active" : ""}`}
+                  className={`rail-link ${item.id === "bridge" ? "rail-bridge" : ""} ${route === item.id ? "active" : ""}`}
                   aria-current={route === item.id ? "page" : undefined}
                   title={copy[item.id]}
                   onClick={() => navigate(item.id)}
@@ -222,7 +235,14 @@ function AppSurface() {
                       }}
                     />
                   )}
-                  <item.icon size={23} />
+                  {item.id === "bridge" ? (
+                    <span className="rail-bridge-emblem" aria-hidden="true">
+                      <item.icon size={23} />
+                      <Mascot pose="guide" />
+                    </span>
+                  ) : (
+                    <item.icon size={23} />
+                  )}
                   <span>{copy[item.short]}</span>
                 </button>
               ))}
@@ -314,6 +334,7 @@ function AppSurface() {
                   {route === "explore" && <ExplorePage {...shared} />}
                   {route === "bookings" && <BookingsPage {...shared} />}
                   {route === "wallet" && <WalletPage {...shared} />}
+                  {route === "bridge" && <Bridge {...shared} />}
                   {route === "community" && <CommunityPage {...shared} />}
                   {route === "profile" && <ProfilePage {...shared} />}
                   {route === "moderation" && <ModerationPage {...shared} />}
@@ -322,11 +343,11 @@ function AppSurface() {
             </AnimatePresence>
           </div>
           <nav className="bottom-nav" aria-label={copy.mobileNavigation}>
-            {navItems.map((item) => (
+            {mobileNavItems.map((item) => (
               <button
                 type="button"
                 key={item.id}
-                className={route === item.id ? "active" : ""}
+                className={`${item.id === "bridge" ? "bottom-bridge" : ""} ${route === item.id ? "active" : ""}`}
                 aria-current={route === item.id ? "page" : undefined}
                 onClick={() => navigate(item.id)}
               >
