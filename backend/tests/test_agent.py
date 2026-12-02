@@ -108,6 +108,75 @@ def test_search_excludes_unavailable_and_blocked_providers(db):
     assert tools.observed_offers == {expected.id}
 
 
+def test_phrase_search_finds_portfolio_feedback_without_relaxing_visibility(db):
+    me = member(db, 'Me')
+    provider = member(db, 'Provider')
+    blocked = member(db, 'Blocked')
+    blocking = member(db, 'Blocking')
+    suspended = member(db, 'Suspended', suspended=True)
+    listing = dict(title='Portfolio feedback for junior designers', description='Actionable comments on your selected projects.', category='creative')
+    expected = offer(db, provider, **listing)
+    offer(db, provider, **listing | {'status': 'pending'})
+    offer(db, provider, **listing | {'status': 'rejected'})
+    offer(db, provider, **listing | {'category': 'career'})
+    offer(db, provider, **listing | {'founder_backed': True, 'pledge_remaining_units': 0})
+    for hidden in [me, blocked, blocking, suspended]:
+        offer(db, hidden, **listing)
+    db.add_all([Block(user_id=me.id, blocked_id=blocked.id), Block(user_id=blocking.id, blocked_id=me.id)])
+    db.flush()
+    tools = agent.PlanningTools(db, me)
+    result = tools.find_offers({'query': 'portfolio review', 'category': 'creative'})
+    assert [item['id'] for item in result] == [expected.id]
+    assert tools.observed_offers == {expected.id}
+    assert 'email' not in result[0]
+
+
+def test_search_ranks_exact_phrase_and_title_hits_before_description(db):
+    me = member(db, 'Me')
+    provider = member(db, 'Provider')
+    exact = offer(db, provider, title='Portfolio review', description='Detailed project discussion.')
+    both = offer(db, provider, title='Review of a designer portfolio', description='Discuss project choices.')
+    partial = offer(db, provider, title='Portfolio feedback', description='Discuss project choices.')
+    mentioned = offer(db, provider, title='Interview practice', description='Bring your portfolio if it is relevant.')
+    offer(db, provider, title='English conversation', description='Practise everyday speaking.')
+    result = agent.PlanningTools(db, me).find_offers({'query': 'Please, I need PORTFOLIO review!'})
+    assert [item['id'] for item in result] == [exact.id, both.id, partial.id, mentioned.id]
+
+
+def test_task_search_matches_words_and_preserves_open_task_scope(db):
+    me = member(db, 'Me')
+    founder = member(db, 'Founder')
+    expected = community_task(db, founder, title='Website navigation feedback', description='Record keyboard issues.')
+    community_task(db, me, title='Website navigation feedback')
+    community_task(db, founder, title='Website navigation feedback', status='claimed', claimant_id=me.id)
+    result = agent.PlanningTools(db, me).find_tasks({'query': 'website testing'})
+    assert [item['id'] for item in result] == [expected.id]
+
+
+def test_empty_narrow_search_requires_broadening_without_forcing_a_match(db, monkeypatch):
+    me = member(db, 'Me')
+    provider = member(db, 'Provider')
+    service = offer(db, provider, title='Portfolio feedback', description='Discuss selected design projects.')
+    tools = agent.PlanningTools(db, me)
+    assert tools.find_offers({'query': 'violin lessons'}) == []
+    with pytest.raises(agent.BroaderSearchRequired):
+        tools.validate_plan({'summary': 'No suitable services', 'steps': [], 'constraints': []})
+    tools.find_offers({'query': ''})
+    assert tools.validate_plan({'summary': 'These offers do not teach violin', 'steps': [], 'constraints': []})['steps'] == []
+
+    create = mock_provider(monkeypatch,
+        tool_response('find_offers', {'query': 'visual critique'}),
+        tool_response('submit_plan', {'summary': 'None found', 'steps': [], 'constraints': []}, 'second'),
+        tool_response('find_offers', {'query': '', 'category': None}, 'third'),
+        tool_response('submit_plan', plan(step(offer_id=service.id)), 'fourth'))
+    result = asyncio.run(agent.build_plan(db, me, agent.PlanRequest(goal='Help me get portfolio feedback')))
+    assert result['steps'][0]['offer_id'] == service.id
+    assert create.await_count == 4
+    assert any('authorised catalogue is not empty' in block.get('content', '')
+        for message in create.await_args.kwargs['messages'] if isinstance(message['content'], list)
+        for block in message['content'] if isinstance(block, dict))
+
+
 def test_tasks_are_open_and_not_owned_or_claimed(db):
     me = member(db, 'Me')
     founder = member(db, 'Founder')

@@ -3,8 +3,10 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import re
 import threading
 import time
+import unicodedata
 from collections import defaultdict, deque
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
@@ -13,7 +15,7 @@ from typing import Annotated, Any, Literal
 import anthropic
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
-from sqlalchemy import or_, select
+from sqlalchemy import case, or_, select
 from sqlalchemy.orm import Session
 
 from app.auth import current_user, utc
@@ -46,7 +48,7 @@ class QuoteRequest(StrictModel):
 
 class SearchInput(StrictModel):
     query: str = Field(default="", max_length=160)
-    category: str | None = Field(default=None, max_length=60)
+    category: Literal['learning', 'languages', 'creative', 'digital', 'career'] | None = None
 
 
 class OfferInput(StrictModel):
@@ -114,7 +116,43 @@ Do not fetch URLs or expose private user/contact/message information. You have r
 For multiple exchanges, order earning before spending and explain dependencies. Future income is conditional.
 Keep results short and useful. Do not reveal hidden reasoning. Call submit_plan to return your final answer.
 Always call find_offers before submit_plan. You have at most five rounds of tools; batch independent lookups.
+Search using one to three distinctive words, not a whole sentence. Results match individual words and are
+ranked candidates, not proof of relevance; read their actual scope. If a narrow search returns nothing,
+retry with an empty query in the relevant category, then with empty query and no category before claiming
+there is no suitable supply. A search miss is not an empty catalogue. Valid service categories are learning,
+languages, creative, digital and career. For community tasks, retry with an empty query when keywords miss.
 """
+
+
+SEARCH_STOP_WORDS = frozenset('''a an and are as at be can for from i in is it me my of on or please the to
+want need looking someone with you your мне мне нужен нужна нужны хочу пожалуйста для по на и или с со
+в во мой моя мои я мен маған үшін және немесе керек қажет өтінемін'''.split())
+
+
+def search_terms(query: str) -> tuple[str, ...]:
+    words = re.findall(r'[^\W_]+', unicodedata.normalize('NFKC', query).casefold())
+    return tuple(dict.fromkeys(word for word in words if len(word) > 1 and word not in SEARCH_STOP_WORDS))[:8]
+
+
+def rank_search(statement, model, terms: tuple[str, ...]):
+    if not terms:
+        return statement.order_by(model.created_at.desc(), model.id)
+    matches = []
+    scores = []
+    for term in terms:
+        title_match = model.title.ilike(f'%{term}%')
+        description_match = model.description.ilike(f'%{term}%')
+        matches.append(or_(title_match, description_match))
+        scores.append(case((title_match, 6), (description_match, 2), else_=0))
+    score = sum(scores)
+    if len(terms) > 1:
+        phrase = '%' + ' '.join(terms) + '%'
+        score += case((model.title.ilike(phrase), 12), (model.description.ilike(phrase), 4), else_=0)
+    return statement.where(or_(*matches)).order_by(score.desc(), model.created_at.desc(), model.id)
+
+
+class BroaderSearchRequired(ValueError):
+    pass
 
 
 def tool(name: str, description: str, schema: type[BaseModel]) -> dict[str, Any]:
@@ -203,6 +241,7 @@ class PlanningTools:
         self.observed_offers: set[str] = set()
         self.observed_tasks: set[str] = set()
         self.catalogue_checked = False
+        self.broad_catalogue_checked = False
         self.trace: list[dict[str, str]] = []
 
     def available_offers(self):
@@ -249,23 +288,20 @@ class PlanningTools:
     def find_offers(self, arguments: dict[str, Any]) -> list[dict[str, Any]]:
         search = SearchInput.model_validate(arguments)
         statement = self.available_offers()
-        if search.query:
-            pattern = f"%{search.query.replace('%', '').replace('_', '')}%"
-            statement = statement.where(or_(Offer.title.ilike(pattern), Offer.description.ilike(pattern)))
+        terms = search_terms(search.query)
         if search.category:
             statement = statement.where(Offer.category == search.category)
-        rows = self.db.execute(statement.order_by(Offer.created_at.desc()).limit(8)).all()
+        rows = self.db.execute(rank_search(statement, Offer, terms).limit(8)).all()
         self.catalogue_checked = True
+        if not terms and search.category is None:
+            self.broad_catalogue_checked = True
         self.observed_offers.update(offer.id for offer, provider in rows)
         return [offer_data(offer, provider) for offer, provider in rows]
 
     def find_tasks(self, arguments: dict[str, Any]) -> list[dict[str, Any]]:
         search = SearchInput.model_validate(arguments)
         statement = self.open_tasks()
-        if search.query:
-            pattern = f"%{search.query.replace('%', '').replace('_', '')}%"
-            statement = statement.where(or_(CommunityTask.title.ilike(pattern), CommunityTask.description.ilike(pattern)))
-        rows = self.db.scalars(statement.order_by(CommunityTask.created_at.desc()).limit(8)).all()
+        rows = self.db.scalars(rank_search(statement, CommunityTask, search_terms(search.query)).limit(8)).all()
         self.observed_tasks.update(task.id for task in rows)
         return [task_data(task) for task in rows]
 
@@ -310,6 +346,9 @@ class PlanningTools:
     def validate_plan(self, value: dict[str, Any]) -> dict[str, Any]:
         if not self.catalogue_checked:
             raise ValueError("Сначала проверьте каталог инструментом find_offers")
+        if not self.observed_offers and not self.broad_catalogue_checked:
+            if self.db.execute(self.available_offers().limit(1)).first() is not None:
+                raise BroaderSearchRequired('Inspect the wider authorised catalogue before concluding there are no suitable offers.')
         output = PlanOutput.model_validate(value)
         result = output.model_dump(exclude_none=True)
         self.db.refresh(self.user)
@@ -372,8 +411,8 @@ async def build_plan(db: Session, user: User, request: PlanRequest) -> dict[str,
     context = tools.context()
     tools.trace.append({"tool": "wallet_and_profile", "summary": t("Проверены доступные FH и профиль")})
     definitions = [
-        tool("find_offers", "Find approved services from other members. Use one short search term or empty query to inspect the catalogue.", SearchInput),
-        tool("find_tasks", "Find open community tasks for earning first FH. Match actual capabilities. Empty query lists current tasks.", SearchInput),
+        tool("find_offers", "Find approved services from other members, ranked by matching query words. Use short distinctive terms. On no matches, retry empty query with a valid category, then empty query and category null before concluding absence. Check candidates' actual scope.", SearchInput),
+        tool("find_tasks", "Find open community tasks for earning first FH, ranked by matching words. Match actual capabilities. Retry an empty query if keyword search is empty; it lists real open tasks.", SearchInput),
         tool("inspect_offer", "Read provider scope and current price; optionally check proposed_start ISO datetime with timezone for calendar conflicts. No appointment is reserved.", OfferInput),
         tool("submit_plan", "Return final proposed plan using only observed IDs. Use empty steps when no suitable supply exists.", PlanOutput),
     ]
@@ -404,6 +443,9 @@ async def build_plan(db: Session, user: User, request: PlanRequest) -> dict[str,
                         return result
                     result = tools.execute(block.name, block.input)
                     tool_results.append({"type": "tool_result", "tool_use_id": block.id, "content": json.dumps(result, ensure_ascii=False)})
+                except BroaderSearchRequired:
+                    tool_results.append({'type': 'tool_result', 'tool_use_id': block.id, 'is_error': True,
+                        'content': 'The authorised catalogue is not empty, but your narrow searches found no candidates. Call find_offers with query="" and category=null, inspect relevance, then submit_plan. Do not invent a match; an empty plan remains valid if these real offers do not fit.'})
                 except (ValidationError, ValueError):
                     tool_results.append({"type": "tool_result", "tool_use_id": block.id, "is_error": True,
                                          "content": t("Проверьте входные поля, доступность и реальные ID. Повторите поиск или укажите ограничение в плане.")})
