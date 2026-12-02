@@ -1,6 +1,12 @@
 import { getLocale } from "../i18n";
 
 const copy = {
+  sampleCatalogue: { en: "Sample catalogue · fictional profiles and services for exploring the app", ru: "Пример каталога · вымышленные профили и услуги для знакомства с приложением", kk: "Каталог үлгісі · қолданбаны көруге арналған ойдан шығарылған профильдер мен қызметтер" },
+  catalogPagination: { en: "Catalogue pages", ru: "Страницы каталога", kk: "Каталог беттері" },
+  catalogRange: { en: "{start}–{end} of {count}", ru: "{start}–{end} из {count}", kk: "{count} ішінен {start}–{end}" },
+  catalogPage: { en: "{page} / {pages}", ru: "{page} / {pages}", kk: "{page} / {pages}" },
+  previousPage: { en: "Previous", ru: "Назад", kk: "Артқа" },
+  nextPage: { en: "Next", ru: "Далее", kk: "Келесі" },
   homeBridgeTitle: {
     en: "Build your Time Bridge",
     kk: "Уақыт көпіріңді құр",

@@ -49,12 +49,17 @@ type PageProps = {
   navigate: (route: any) => void;
   refreshUser: () => Promise<void>;
 };
-const categoryIcon = (category: string) =>
-  category.includes("learn")
-    ? "book"
-    : category.includes("tech")
-      ? "tech"
-      : "care";
+const CATALOG_PAGE_SIZE = 18;
+const CATEGORY_ART = ["learning", "languages", "creative", "digital", "career", "household", "cooking", "moving", "repairs", "wellbeing"];
+function CataloguePagination({ page, count, onChange }: { page: number; count: number; onChange: (page: number) => void }) {
+  const pages = Math.max(1, Math.ceil(count / CATALOG_PAGE_SIZE));
+  return <nav className="catalog-pagination" aria-label={p("catalogPagination")}>
+    <span aria-live="polite">{p("catalogRange", { start: count ? (page - 1) * CATALOG_PAGE_SIZE + 1 : 0, end: Math.min(page * CATALOG_PAGE_SIZE, count), count })}</span>
+    <div><button type="button" className="button secondary" disabled={page === 1} onClick={() => onChange(page - 1)}>{p("previousPage")}</button>
+    <span>{p("catalogPage", { page, pages })}</span>
+    <button type="button" className="button secondary" disabled={page >= pages} onClick={() => onChange(page + 1)}>{p("nextPage")}</button></div>
+  </nav>;
+}
 function Status({ value }: { value: string }) {
   useLocale();
   return (
@@ -350,6 +355,9 @@ export function ExplorePage({ user, config, refreshUser }: PageProps) {
     [create, setCreate] = useState(false),
     [selected, setSelected] = useState<Offer | null>(null);
   const resource = useResource<Offer[]>("/offers", []);
+  const [page, setPage] = useState(1);
+  const catalogueRef = useRef<HTMLDivElement>(null);
+  useEffect(() => setPage(1), [search, category]);
   useEffect(() => {
     const id = new URLSearchParams(location.hash.split("?")[1]).get("offer");
     if (id) {
@@ -364,6 +372,9 @@ export function ExplorePage({ user, config, refreshUser }: PageProps) {
         .toLocaleLowerCase()
         .includes(search.toLocaleLowerCase()),
   );
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(offers.length / CATALOG_PAGE_SIZE)));
+  const shownOffers = offers.slice((currentPage - 1) * CATALOG_PAGE_SIZE, currentPage * CATALOG_PAGE_SIZE);
+  function changePage(next: number) { setPage(next); catalogueRef.current?.scrollIntoView({ block: "start", behavior: "instant" }); }
   return (
     <>
       <PageHeading
@@ -377,7 +388,7 @@ export function ExplorePage({ user, config, refreshUser }: PageProps) {
       >
         {p("findASkillYouNeedArrangeAn")}
       </PageHeading>
-      <div className="explore-toolbar">
+      <div className="explore-toolbar" ref={catalogueRef}>
         <label className="search-field">
           <Search size={19} />
           <input
@@ -420,14 +431,14 @@ export function ExplorePage({ user, config, refreshUser }: PageProps) {
         <EmptyOffers onCreate={() => setCreate(true)} />
       ) : (
         <div className="offers-grid">
-          {offers.map((offer) => (
+          {shownOffers.map((offer) => (
             <button
-              className={`offer-card category-${categoryIcon(offer.category)}`}
+              className="offer-card"
               key={offer.id}
               onClick={() => setSelected(offer)}
             >
               <div className="offer-art">
-                <span className="offer-letter">{offer.title.slice(0, 1)}</span>
+                <span className="offer-illustration" aria-hidden="true" style={{ backgroundPosition: `${(Math.max(0, CATEGORY_ART.indexOf(offer.category)) % 5) * 25}% ${CATEGORY_ART.indexOf(offer.category) >= 5 ? 100 : 0}%` }} />
                 <span className="offer-mode">
                   {offer.mode === "online"
                     ? p("online")
@@ -463,6 +474,7 @@ export function ExplorePage({ user, config, refreshUser }: PageProps) {
           ))}
         </div>
       )}
+      {!resource.loading && offers.length > 0 && <CataloguePagination page={currentPage} count={offers.length} onChange={changePage} />}
       {create && (
         <OfferForm
           user={user}
@@ -1524,6 +1536,15 @@ export function CommunityPage({ user, refreshUser }: PageProps) {
   const resource = useResource<any[]>("/community/tasks", []),
     submission = useSubmission();
   const [selected, setSelected] = useState<any>(null);
+  const [page, setPage] = useState(1);
+  const listRef = useRef<HTMLDivElement>(null);
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(resource.data.length / CATALOG_PAGE_SIZE)));
+  const shownTasks = resource.data.slice((currentPage - 1) * CATALOG_PAGE_SIZE, currentPage * CATALOG_PAGE_SIZE);
+  useEffect(() => {
+    const id = new URLSearchParams(location.hash.split("?")[1]).get("task");
+    const index = resource.data.findIndex((task) => task.id === id);
+    if (index >= 0) setPage(Math.floor(index / CATALOG_PAGE_SIZE) + 1);
+  }, [resource.data]);
   useEffect(() => {
     const id = new URLSearchParams(location.hash.split("?")[1]).get("task");
     if (id && !resource.loading) {
@@ -1535,7 +1556,7 @@ export function CommunityPage({ user, refreshUser }: PageProps) {
         block: "center",
       });
     }
-  }, [resource.data, resource.loading]);
+  }, [resource.data, resource.loading, currentPage]);
   return (
     <>
       <PageHeading title={p("aLittleHelpYourFirstHours")}>
@@ -1559,8 +1580,8 @@ export function CommunityPage({ user, refreshUser }: PageProps) {
           {p("foundersPublishRealTasksForTheCommunity")}
         </Empty>
       ) : (
-        <div className="tasks-list">
-          {resource.data.map((task) => (
+        <div className="tasks-list" ref={listRef}>
+          {shownTasks.map((task) => (
             <article
               className={`task-row ${new URLSearchParams(location.hash.split("?")[1]).get("task") === task.id ? "task-highlight" : ""}`}
               id={`task-${task.id}`}
@@ -1631,6 +1652,7 @@ export function CommunityPage({ user, refreshUser }: PageProps) {
           ))}
         </div>
       )}
+      {!resource.loading && resource.data.length > 0 && <CataloguePagination page={currentPage} count={resource.data.length} onChange={(next) => { setPage(next); listRef.current?.scrollIntoView({ block: "start", behavior: "instant" }); }} />}
       {selected && (
         <TaskSubmission
           task={selected}

@@ -175,3 +175,48 @@ def seed_demo(db):
             minutes=30, skill=0, mental=0, physical=0, price_units=units, status='open'))
         fund.reserved_units += units
         db.flush()
+    refresh_demo_presentation(db)
+
+
+def refresh_demo_presentation(db):
+    """Update known fixture IDs only; preserve account state and member-edited text."""
+    lock_state(db)
+    changed = 0
+    for index in range(DEMO_USER_COUNT):
+        user = db.get(User, identifier(f'user:{index}'))
+        expected = f'DEMO · {"Founder" if index < 3 else "Member"} {index + 1:02}'
+        if user and user.name == expected:
+            user.name = expected.removeprefix('DEMO · ')
+            changed += 1
+    offer_keys = [f'offer:{index}' for index in range(60)] + [f'pledge:{index}' for index in range(3)]
+    offer_keys += [f'expanded:{topic[0]}:{language}' for topic in EXPANDED_TOPICS for language in ('en', 'ru', 'kk')]
+    for key in offer_keys:
+        offer = db.get(Offer, identifier(key))
+        if not offer:
+            continue
+        if offer.title.startswith('DEMO · '):
+            offer.title = offer.title.removeprefix('DEMO · ')
+            changed += 1
+        prefixes = ('DEMO test offer: ', 'DEMO тестовое предложение: ', 'DEMO сынақ ұсынысы: ')
+        for prefix in prefixes:
+            if offer.description.startswith(prefix):
+                offer.description = offer.description.removeprefix(prefix)
+                changed += 1
+        markers = ('DEMO: synthetic test service; no real provider or verified credentials.',
+                   'DEMO: искусственная тестовая услуга; реальный исполнитель и квалификация не подтверждены.',
+                   'DEMO: жасанды сынақ қызметі; нақты орындаушы мен біліктілік расталмаған.')
+        for marker in markers:
+            if offer.description.startswith(marker + '\n\n'):
+                offer.description = offer.description.removeprefix(marker + '\n\n') + '\n\n' + marker
+                changed += 1
+    for index in range(24):
+        task = db.get(CommunityTask, identifier(f'task:{index}'))
+        if not task:
+            continue
+        if task.title.startswith('DEMO · '):
+            task.title = task.title.removeprefix('DEMO · ')
+            changed += 1
+        if task.description.startswith('DEMO test task. '):
+            task.description = task.description.removeprefix('DEMO test task. ')
+            changed += 1
+    return changed

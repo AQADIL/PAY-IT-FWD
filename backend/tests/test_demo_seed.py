@@ -66,8 +66,30 @@ def test_expansion_preserves_legacy_records_and_prices_practical_services(system
                 assert offer.mode in ('online', 'public')
                 assert offer.physical == (1 if offer.mode == 'public' else 0)
                 assert offer.price_units == price_units(offer.minutes, offer.skill, offer.mental, offer.physical)
-                assert offer.title.startswith('DEMO') and offer.description.startswith('DEMO')
+                assert not offer.title.startswith('DEMO') and 'DEMO:' in offer.description
         assert db.scalar(select(func.count(CommunityTask.id))) == 24
         assert db.scalar(select(func.count(Review.id))) == 0
         assert db.scalar(select(func.count(LedgerEntry.id))) == 0
+        assert audit_ledger(db)['ok']
+
+
+def test_presentation_refresh_is_scoped_and_preserves_state(system):
+    from app.demo_seed import refresh_demo_presentation
+    factory = system[1]
+    with factory.begin() as db:
+        seed_demo(db)
+        user = db.get(User, identifier('user:3'))
+        password_hash = user.password_hash
+        user.name = 'DEMO · Member 04'
+        offer = db.get(Offer, identifier('offer:0'))
+        offer.title = 'Edited by member'
+        offer.description = 'My own description'
+        outsider = User(id='not-a-seed-user', email='outsider@example.test', name='DEMO · Personal choice', password_hash=password_hash)
+        db.add(outsider)
+        assert refresh_demo_presentation(db) == 1
+        assert refresh_demo_presentation(db) == 0
+        assert user.name == 'Member 04' and user.password_hash == password_hash
+        assert user.available_units == 0 and user.held_units == 0
+        assert offer.title == 'Edited by member' and offer.description == 'My own description'
+        assert outsider.name == 'DEMO · Personal choice'
         assert audit_ledger(db)['ok']

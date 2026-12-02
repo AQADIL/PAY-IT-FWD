@@ -1275,27 +1275,16 @@ textarea::placeholder {
 .offer-card:hover .offer-art {
   transform: translateY(-3px);
 }
-.offer-letter {
-  font-family: var(--font-display);
-  font-size: 170px;
-  font-weight: 650;
-  line-height: 1;
-  letter-spacing: -0.05em;
-  color: #4d2417;
-  margin-top: 28px;
+.offer-illustration {
+  display: block; width: 100%; height: 100%; background-image: url("/fwd-categories.png");
+  background-size: 500% 200%; background-repeat: no-repeat;
 }
-.category-tech .offer-art {
-  background: #b8c4d0;
-}
-.category-tech .offer-letter {
-  color: #24343f;
-}
-.category-book .offer-art {
-  background: #e3dba7;
-}
-.category-book .offer-letter {
-  color: #514b24;
-}
+.offer-art { height: auto; aspect-ratio: 1 / 1; }
+.sample-catalogue-banner { margin-bottom: 24px; padding: 10px 14px; border-left: 3px solid var(--accent); background: var(--surface); color: var(--muted); font-size: 12px; line-height: 1.5; }
+.catalog-pagination { display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: 28px 0; color: var(--muted); font-size: 14px; }
+.catalog-pagination > div { display: flex; align-items: center; gap: 16px; }
+.catalog-pagination button { min-height: 44px; }
+@media(max-width: 600px) { .catalog-pagination { flex-direction: column; align-items: stretch; } .catalog-pagination > div { justify-content: space-between; gap: 10px; } }
 .offer-mode {
   position: absolute;
   left: 15px;
@@ -3960,4 +3949,111 @@ textarea::placeholder {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Shared writing surfaces preserve native controls and label associations. */
+.field > .field-control {
+  display: block;
+  position: relative;
+  min-width: 0;
+  font: inherit;
+}
+.field > .field-control:has(textarea, select, input:not([type="checkbox"]):not([type="radio"]):not([type="range"])) {
+  isolation: isolate;
+  border: 1px solid color-mix(in srgb, var(--line) 82%, var(--surface));
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface) 88%, var(--muted-surface));
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--ink) 3%, transparent);
+  transition: border-color 180ms, background-color 180ms, box-shadow 180ms;
+}
+.field > .field-control:has(textarea) {
+  border-radius: 20px;
+  padding: 20px;
+  background: color-mix(in srgb, var(--surface) 72%, var(--muted-surface));
+}
+.field > .field-control:has(textarea, select, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]))::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: -2px;
+  padding: 2px;
+  border-radius: inherit;
+  background: conic-gradient(from var(--field-angle), var(--accent) 0deg, var(--accent-soft) 80deg, var(--line) 150deg 245deg, var(--accent) 330deg);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 180ms;
+}
+.field > .field-control:hover {
+  border-color: color-mix(in srgb, var(--muted) 55%, var(--line));
+}
+.field > .field-control:focus-within {
+  border-color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 6%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  outline-offset: 3px;
+}
+.field > .field-control:focus-within::before {
+  opacity: 1;
+  animation: field-focus-border 3s linear infinite;
+}
+.field .field-control input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.field .field-control select,
+.field .field-control textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  border-radius: inherit;
+  padding: 15px 18px;
+  color: var(--ink);
+  background: transparent;
+  box-shadow: none;
+  font-size: 16px;
+  line-height: 1.65;
+  caret-color: var(--accent);
+  animation: none;
+  outline: none;
+}
+.field .field-control textarea {
+  min-height: 150px;
+  padding: 0;
+  border-radius: 0;
+  resize: vertical;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.field .field-control textarea::-webkit-resizer {
+  background: linear-gradient(135deg, transparent 62%, var(--line) 63% 70%, transparent 71% 80%, var(--line) 81% 88%, transparent 89%);
+}
+.field .field-control textarea::selection,
+.field .field-control input::selection {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+.field .field-control .password-field input {
+  padding-right: 58px;
+}
+.field .field-control .password-field > button {
+  top: 6px;
+  right: 7px;
+  border-radius: 11px;
+}
+.field > .field-control:has(:disabled) {
+  opacity: 0.62;
+  box-shadow: none;
+}
+.field > .field-control:has([aria-invalid="true"]) {
+  border-color: var(--error);
+}
+@media (max-width: 600px) {
+  .field > .field-control:has(textarea) { padding: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .field > .field-control,
+  .field > .field-control::before { transition: none; }
+  .field > .field-control:focus-within::before { animation: none; }
 }

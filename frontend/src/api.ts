@@ -77,6 +77,7 @@ export type User = {
   suspended?: boolean;
 };
 export type Config = {
+  demo_enabled?: boolean;
   categories: { id: string; label: string }[];
   community_name: string;
   fund_limit_fh: string;

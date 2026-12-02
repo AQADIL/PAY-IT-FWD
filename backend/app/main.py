@@ -100,7 +100,8 @@ def health(db: Session = Depends(get_db)):
 
 @app.get('/api/config')
 def config():
-    return {'categories': [{'id': category['id'], 'label': t(category['label'])} for category in CATEGORIES],
+    return {'demo_enabled': os.environ.get('DEMO_SEED', 'false').lower() == 'true',
+            'categories': [{'id': category['id'], 'label': t(category['label'])} for category in CATEGORIES],
             'language': current_language.get(), 'supported_languages': list(SUPPORTED_LANGUAGES),
             'community_name': os.environ.get('COMMUNITY_NAME', 'PAY IT FWD'),
             'fund_limit_fh': fh(FUND_LIMIT_UNITS), 'quote_rule_version': RULE_VERSION,

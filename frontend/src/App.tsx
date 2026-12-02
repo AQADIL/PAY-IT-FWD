@@ -1,3 +1,4 @@
+import { p } from "./locales/pages";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import {
@@ -329,6 +330,7 @@ function AppSurface() {
                 exit={{ opacity: 0, y: -5 }}
                 transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               >
+                {config?.demo_enabled && <aside className="sample-catalogue-banner">{p("sampleCatalogue")}</aside>}
                 <Suspense fallback={<Loading />}>
                   {route === "home" && <HomePage {...shared} />}
                   {route === "explore" && <ExplorePage {...shared} />}

@@ -102,7 +102,7 @@ export function Field({
   return (
     <label className="field">
       <span id={labelId}>{label}</span>
-      {associateControls(children)}
+      <span className="field-control">{associateControls(children)}</span>
       {hint && <small id={hintId}>{hint}</small>}
     </label>
   );
