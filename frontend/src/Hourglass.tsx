@@ -319,6 +319,7 @@ export default function Hourglass({
       event.preventDefault();
       alive = false;
       cancelAnimationFrame(frameId);
+      renderer.domElement.style.display = "none";
       setUnavailable(true);
     };
     renderer.domElement.addEventListener("webglcontextlost", onLost);
