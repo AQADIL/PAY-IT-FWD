@@ -32,3 +32,9 @@ Reference: the project's earlier generated hourglass character; no external iden
 ## Scroll-controlled hourglass
 
 `frontend/src/Hourglass.tsx` builds the hourglass directly from Three.js geometry: lathed glass, metal caps and rods, volume-derived sand surfaces and scroll-driven grain points. It uses the library's RoomEnvironment for local procedural lighting. No third-party model, HDR image, footage or generated raster was added for this object. The existing original Fwd illustrations remain unchanged.
+
+## Category scenes
+
+`frontend/public/fwd-categories.png` is an original generated five-column, two-row atlas using the existing Fwd character as its identity reference. Ten scenes represent learning, languages, creative work, digital help, career, household help, cooking, moving, repairs and wellbeing. The scenes use books, speech bubbles, a pencil, a laptop, a briefcase, a plant, a bowl, a box, a wrench and a mat. No people photographs or letter placeholders are used. The generated atlas was visually inspected; CSS selects each category tile without altering the raster master.
+
+`docs/assets/wordmark.svg` is a code-authored documentation wordmark using the existing hourglass identity, the PAY IT FWD name and an orange forward arrow.

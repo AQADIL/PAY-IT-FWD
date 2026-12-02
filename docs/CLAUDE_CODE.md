@@ -1,6 +1,6 @@
 # Claude Code contribution
 
-Claude Code was used for a specific, inspectable engineering task. Most application implementation was completed with Codex under the author's direction; the entire repository is not attributed to Claude Code.
+Claude Code was used for a specific, inspectable engineering task. Codex was also used for implementation, integration and verification under the author's direction. This record distinguishes the inspected Claude Code task from runtime Claude API features and other development work.
 
 ## Observed session
 

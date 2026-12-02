@@ -1,6 +1,11 @@
-# PAY IT FWD
-
-**Help someone with what you know. Get the help you need with earned Forward Hours.**
+<div align="center">
+<img src="docs/assets/wordmark.svg" width="520" alt="PAY IT FWD" />
+<br />
+<img src="frontend/public/fwd-forward.png" width="260" alt="Fwd passes an hour forward" />
+<h1>Help someone. Earn time. Get help.</h1>
+<p>A community where useful skills unlock help without a cash payment.</p>
+<p><a href="#what-is-implemented">Product</a> · <a href="#run-locally">Quick start</a> · <a href="#try-the-core-flow">Try it</a> · <a href="#how-fh-works">Economy</a> · <a href="#hackathon-evidence">AI & judging</a></p>
+</div>
 
 PAY IT FWD is a working service-exchange pilot. Members earn FH through completed help, reserve them for another service, and confirm the result together. Claude proposes a path using the actual catalogue and balance; the server owns every price and transfer.
 
@@ -10,7 +15,7 @@ PAY IT FWD is a working service-exchange pilot. Members earn FH through complete
 
 The Bridge and mobile captures show explicitly named isolated QA records, not real customer activity.
 
-[Earlier 77-second demo](docs/demo/pay-it-fwd-demo.mp4) — shows the v2 exchange lifecycle, before Time Bridge and the 3D landing revision. English captions, no audio; isolated test accounts and simulated service delivery are labeled throughout. No new video was recorded for this revision.
+[Earlier 77-second demo](docs/demo/pay-it-fwd-demo.mp4) — shows the v2 exchange lifecycle, before Time Bridge and the 3D landing revision. English captions, no audio; isolated test accounts and simulated service delivery are labeled throughout.
 
 Built for **Claude Code Build Day Astana · Breakthrough · original idea**.
 
@@ -27,7 +32,35 @@ Built for **Claude Code Build Day Astana · Breakthrough · original idea**.
 - Blinded reviews, member blocking, account restrictions and a background expiry/review worker.
 - A bounded Claude planner and quote assistant, plus a read-only financial integrity auditor.
 
-There are no seeded production users, balances, reviews or exchanges. A new member starts at zero. The v2 booking lifecycle and the subsequent Time Bridge, authentication and landing checks are recorded separately; see [verification](docs/VERIFICATION.md) for their exact scope. No physical-phone test or public deployment is claimed.
+The example configuration loads **103 synthetic accounts, 183 offers and 24 community tasks across ten categories**. These fixtures are not real customers or adoption. A new member starts at **zero FH**; seeding does not fabricate earned balances, reviews or completed exchanges. The v2 booking lifecycle and the subsequent Time Bridge, authentication and landing checks are recorded separately; see [verification](docs/VERIFICATION.md) for their exact scope. No physical-phone test or public deployment is claimed.
+
+## Try the core flow
+
+| Step | Action | What to inspect |
+| --- | --- | --- |
+| 1 | Register a member or browse the catalogue | EN/KK/RU, ten categories, search, 18 offers per page |
+| 2 | Choose a service in **Time Bridge** | Actual price, your balance and the remaining FH gap |
+| 3 | Inspect the suggested community tasks | Minimum estimated work time; partial coverage is stated |
+| 4 | Claim a task and submit a result | No credits for merely claiming or submitting |
+| 5 | Approve with two separate founder accounts | The task reward settles once and appears in the journal |
+| 6 | Request a service within your earned balance | FH are reserved, not paid immediately |
+| 7 | Accept, start and complete as both participants | Settlement releases the hold and credits the provider once |
+
+Set `DEMO_PASSWORD` before the first startup to use the sample founder accounts below. Use separate browser profiles for members and founders. A demonstration may simulate delivery explicitly; a real exchange requires actual work and independent approval.
+
+### Product views
+
+| Follow an hour | Find a path to your next service |
+| --- | --- |
+| ![Scroll-driven hourglass](docs/screenshots/hourglass.png) | ![Time Bridge](docs/screenshots/bridge.png) |
+| **Guided account creation** | **An editable contribution based on your skills** |
+| ![Authentication](docs/screenshots/auth.png) | ![Claude contribution draft](docs/screenshots/contribution.png) |
+
+<details>
+<summary>Mobile interface</summary>
+<br />
+<img src="docs/screenshots/mobile.png" width="300" alt="Time Bridge on mobile" />
+</details>
 
 ## Run locally
 
@@ -37,6 +70,8 @@ Requirements: Python 3.13+ and Node.js 22+. From the repository root on Windows:
 powershell -ExecutionPolicy Bypass -File setup.ps1
 .venv/Scripts/python.exe scripts/dev.py
 ```
+
+Before the first launch, set your own `DEMO_PASSWORD` in `.env` to sign in as sample founders.
 
 Setup installs the locked dependencies and creates `.env` from `.env.example` if it does not exist. Open the Local URL printed by Vite. `Ctrl+C` stops the frontend, API and worker started by the script.
 
@@ -111,9 +146,30 @@ FH = round_half_up((minutes / 60) × [1 + 0.25 × skill + 0.25 × max(mental, ph
 
 Duration is 15–480 minutes in 15-minute steps. Each score is 0, 1 or 2, producing a base rate of 1–2 FH per hour. These coefficients are provisional community rules, not a scientifically validated measure of a person's value. Advanced skill claims require a work example and moderator review.
 
+| Duration | Skill | Mental | Physical | Price |
+| --- | --- | --- | --- | --- |
+| 60 minutes | 0 | 0 | 0 | 1.00 FH |
+| 30 minutes | 1 | 1 | 0 | 0.75 FH |
+| 90 minutes | 2 | 2 | 0 | 3.00 FH |
+| 15 minutes | 1 | 0 | 0 | 0.31 FH |
+
 FH are stored as integer hundredths. A booking snapshots the agreed scope, amount and rule version. Reservation reduces the available balance without paying the provider. Dual completion settles once; eligible cancellation returns the hold. Ordinary wallets cannot go below zero.
 
 Fund debt plus reserved tasks is bounded by both the configured limit (50 FH by default) and approved remaining founder commitments. A completed pledged founder session repays fund debt. A partially paid pledged session leaves a reduced remaining commitment. FH cannot be purchased or withdrawn as money.
+
+### Where the first hours come from
+
+There is no cash deposit or sign-up reward. Founders pledge their own future services; another moderator approves those commitments. Community-task rewards fit within both the configured ceiling and remaining approved backing:
+
+```text
+fund debt + reserved rewards <= min(fund limit, approved remaining backing)
+```
+
+The sample installation has 48 FH of simulated founder commitments and 12 FH reserved for 24 tasks. A member earns 0.50 FH by completing a task with two independent approvals. Spending hours on a pledged founder service repays fund debt and reduces remaining backing. This bounded community credit system depends on founders delivering their pledged services.
+
+### How Time Bridge chooses tasks
+
+The server uses bounded dynamic programming to minimize total estimated work minutes, then unnecessary excess FH. It considers at most 200 tasks with a 100 FH planning cap. If available tasks cannot cover the gap, it returns a partial plan and the shortfall. Planning does not reserve tasks, verify abilities or predict moderation waiting time. Availability is checked again when claiming.
 
 ## When something goes wrong
 
@@ -126,6 +182,18 @@ Fund debt plus reserved tasks is bounded by both the configured limit (50 FH by 
 - Reviews require a settled exchange and are hidden until both parties submit or 14 days pass. Blocking prevents new contact and exchanges; dispute evidence can still reach a moderator.
 
 This is an adult, low-risk pilot for online help or public-place meetings. Moderation is not real identity verification, a skill certification or a safety guarantee. The app does not dispatch emergency services.
+
+## Technologies
+
+| Layer | Components | Purpose |
+| --- | --- | --- |
+| Interface | React 19, TypeScript, Vite 6 | Connected application and shared API types |
+| Motion | Motion 12, Three.js, Lucide | Auth transitions, scroll-driven hourglass, icons |
+| Typography | Self-hosted Bricolage Grotesque and Onest | EN/KK/RU interface |
+| API | Python, FastAPI, SQLAlchemy | Validation, access control and transactions |
+| Data | PostgreSQL 17; SQLite locally | Accounts, reservations and journal |
+| AI | Official Anthropic Python SDK | Bounded Claude planning, quotes and offer drafts |
+| Runtime | Docker Compose, Nginx, background worker | Reproducible services and expiry/review |
 
 ## Architecture
 
@@ -175,7 +243,7 @@ The audit command inspects the configured application database; initialize it by
 docker compose exec api python -m app.audit
 ```
 
-Automated tests use isolated data. The latest backend run passed **75 tests** in 37.29 seconds; an earlier 18-test core run also passed against real PostgreSQL in isolated schemas. Do not read this as 75 PostgreSQL tests. A real Claude plan retrieved an approved 1 FH offer within the member's budget, retained an explicit unverified-skill caveat, and recorded five tool-trace entries. Details, Docker/browser checks and the distinction between the v1 E2E flow and v2 verification are in [VERIFICATION.md](docs/VERIFICATION.md).
+Automated tests use isolated data. The latest backend run passed **108 tests** in 26.60 seconds; an earlier 18-test core run also passed against real PostgreSQL in isolated schemas. The full 108-test run used SQLite, not PostgreSQL. A subsequently added seed-presentation migration also passed its focused test. A real Claude plan retrieved an approved 1 FH offer within the member's budget, retained an explicit unverified-skill caveat, and recorded five tool-trace entries. Details, Docker/browser checks and the distinction between the v1 E2E flow and v2 verification are in [VERIFICATION.md](docs/VERIFICATION.md).
 
 ## Design and provenance
 
@@ -185,7 +253,32 @@ The concept comes from the author's PAY IT FWD presentation and report. Simulate
 
 ## Hackathon evidence
 
-Most application implementation was completed with Codex under the author's direction. A real **Claude Code CLI** session contributed the financial auditor and its tests. Claude also runs inside the product through the Anthropic API. These are different contributions; see [CLAUDE_CODE.md](docs/CLAUDE_CODE.md) for exact scope and evidence.
+### Human direction and AI collaboration
+
+**Akadil Alish (AQADIL)** brought the original PAY IT FWD concept, presentation and report, set product priorities and directed the interface through repeated reviews. Decisions included preserving earned time as the core, rejecting generic layouts and people photographs, developing the Fwd hourglass guide, adding three languages, and requiring practical first-earnings and failure scenarios.
+
+| Tool | Concrete contribution | Control |
+| --- | --- | --- |
+| Codex | Implementation, integration, debugging, test runs and browser checks | Iterative direction and corrections from the author; inspectable source and tests |
+| **Claude Code CLI** | Financial integrity auditor and **17 tests** | Restricted file scope, generated-file comparison and separate test execution |
+| **Claude API** | Catalogue-grounded help plans, proposed assessments, editable offer drafts | Validated IDs; server-calculated prices; no payment or moderation authority |
+| Image generation | Original Fwd illustrations and ten category scenes | Consistency with the existing mascot and visual inspection |
+
+Concrete iterations included replacing inactive scrolling with a scroll-driven hourglass; making zero-balance onboarding actionable with Time Bridge; replacing repeated sample prefixes and letter covers with a shared disclosure, illustrated categories and pagination; and improving cramped textareas with accessible composer surfaces.
+
+[Claude Code evidence](docs/CLAUDE_CODE.md) records the exact CLI task, files and verification. Runtime Claude API features are a separate contribution.
+
+### Jury reading guide
+
+| Required README topic | Where to look |
+| --- | --- |
+| What the solution does and who it serves | Introduction and core flow |
+| Technologies and external components | Technologies and architecture |
+| Installation and launch | Local and Docker quick starts |
+| How to verify the principal scenario | Core flow, sample accounts and verification commands |
+| How the team used Claude Code | AI collaboration and linked CLI evidence |
+
+Submission: **Breakthrough / original idea**. Working workflows, reproducible setup, AI boundaries, user value and video evidence are documented separately.
 
 The completed [77-second browser recording](docs/demo/pay-it-fwd-demo.mp4) shows a saved real Claude plan, a new booking/hold and settlement. Provider actions use a separate authenticated API context; customer actions use the UI. [DEMO.md](docs/DEMO.md) records the exact scope, file details and evaluation evidence.
 
@@ -193,12 +286,14 @@ The remaining pilot limits include unverified identities and skill claims, human
 
 ## Automatic hackathon demo data
 
-The example configuration enables `DEMO_SEED=true`. On startup, the backend adds clearly marked synthetic data: 103 DEMO accounts, 180 varied offers in English, Russian and Kazakh, three founder service pledges (183 offers total), and up to 24 open community tasks. Ten categories cover learning, languages, creative work, digital help, career, household tasks, cooking, moving, repairs and wellbeing. All wallets start at zero. There are no fabricated reviews or issued FH. The tasks reserve 12 FH against 48 FH of explicitly simulated founder commitments; an existing fund is never allowed to exceed its actual configured capacity.
+The example configuration enables `DEMO_SEED=true`. On startup, the backend adds synthetic data disclosed through a shared sample-catalogue notice: 103 synthetic accounts, 180 varied offers in English, Russian and Kazakh, three founder service pledges (183 offers total), and up to 24 open community tasks. Ten categories cover learning, languages, creative work, digital help, career, household tasks, cooking, moving, repairs and wellbeing. All wallets start at zero. There are no fabricated reviews or issued FH. The tasks reserve 12 FH against 48 FH of explicitly simulated founder commitments; an existing fund is never allowed to exceed its actual configured capacity.
 
 Practical examples include meal preparation, light cargo, packing, luggage handling, sewing, plant care, small repairs, mathematics and nonmedical relaxation. Each listing defines a concrete deliverable and boundaries in its language. Physical meetings use agreed public or shared premises; this version does not arrange private-home visits. Demo listings do not establish professional qualifications, insurance or verified storage facilities.
 
 Seeding is transactional and idempotent: restarting does not duplicate entries or overwrite existing accounts, passwords, balances or edited content. Set `DEMO_SEED=false` to disable future seeding; this does not delete existing records. Use a separate clean database for a real pilot.
 
 For interactive jury evaluation, set your own `DEMO_PASSWORD` in the ignored `.env` **before the first seeded startup**. The demo founders are `founder1@demo.payitfwd.invalid`, `founder2@demo.payitfwd.invalid` and `founder3@demo.payitfwd.invalid`. The first two can independently approve a submitted task in separate sessions. Never publish the password. If it is absent, a cryptographically random unknown password is hashed for these accounts; no password is printed or saved. Visitors can still register their own zero-balance account and browse or claim tasks. For an already seeded installation without a known password, create separate real founder accounts using the bootstrap command rather than changing existing seed credentials.
+
+Names and titles omit repetitive DEMO prefixes; the global notice and sample profiles identify the dataset. The presentation migration targets stable fixture IDs and preserves user edits, passwords and balances.
 
 These records are test fixtures for a hackathon, not evidence of real customers, verified expertise, completed work or community adoption. Automated tests explicitly disable startup seeding.

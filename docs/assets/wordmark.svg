@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="110" viewBox="0 0 640 110" role="img" aria-label="PAY IT FWD">
+  <rect width="640" height="110" rx="20" fill="#f7f7f5"/>
+  <path d="M31 23h52v11L62 52H52L31 34V23Zm0 64h52V76L62 57H52L31 76v11Z" fill="#181818"/>
+  <circle cx="57" cy="33" r="5" fill="#ff6b35"/>
+  <text x="112" y="75" font-family="Arial,Helvetica,sans-serif" font-size="55" font-weight="800" letter-spacing="-2" fill="#181818">PAY IT FWD</text>
+  <path d="M548 38h37v37m-37 0 37-37" fill="none" stroke="#ff6b35" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
