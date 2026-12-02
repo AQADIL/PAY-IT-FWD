@@ -297,8 +297,16 @@ export function Modal({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null),
+    closing = useRef(false),
+    backdropPress = useRef(false),
     titleId = useId(),
     { locale } = useLocale();
+  function requestClose() {
+    if (closing.current) return;
+    closing.current = true;
+    ref.current?.close();
+    close();
+  }
   useEffect(() => {
     const element = ref.current;
     if (element && !element.open) element.showModal();
@@ -312,10 +320,25 @@ export function Modal({
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      onCancel={close}
+      onCancel={(event) => {
+        event.preventDefault();
+        requestClose();
+      }}
+      onClose={requestClose}
       className="dialog"
+      onPointerDown={(event) => {
+        const bounds = event.currentTarget.getBoundingClientRect();
+        backdropPress.current =
+          event.target === event.currentTarget &&
+          (event.clientX < bounds.left ||
+            event.clientX > bounds.right ||
+            event.clientY < bounds.top ||
+            event.clientY > bounds.bottom);
+      }}
       onClick={(event) => {
-        if (event.target === ref.current) close();
+        event.stopPropagation();
+        if (event.target === ref.current && backdropPress.current)
+          requestClose();
       }}
     >
       <div className="dialog-inner">
@@ -325,7 +348,11 @@ export function Modal({
             type="button"
             className="icon-button"
             aria-label={uiCopy[locale].close}
-            onClick={close}
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              requestClose();
+            }}
           >
             <X />
           </button>

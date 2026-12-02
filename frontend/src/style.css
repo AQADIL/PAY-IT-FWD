@@ -389,6 +389,16 @@ time {
   height: 100%;
   overflow: visible;
 }
+@property --field-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes field-focus-border {
+  to {
+    --field-angle: 360deg;
+  }
+}
 .field {
   display: flex;
   flex-direction: column;
@@ -424,8 +434,8 @@ time {
     border-color 0.18s,
     background-color 0.18s;
 }
-.field textarea {
-  min-height: 110px;
+.field.field textarea {
+  min-height: 150px;
   resize: vertical;
 }
 .field input:hover,
@@ -437,9 +447,28 @@ time {
 .field select:focus,
 .field textarea:focus,
 .message-form input:focus {
-  border-color: var(--ink);
-  outline: 2px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  border-color: transparent;
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    conic-gradient(
+        from var(--field-angle),
+        var(--line) 0deg 210deg,
+        var(--accent) 290deg,
+        var(--line) 360deg
+      )
+      border-box;
+  animation: field-focus-border 3.6s linear infinite;
+  outline: 2px solid color-mix(in srgb, var(--accent) 16%, transparent);
   outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .field input:focus,
+  .field select:focus,
+  .field textarea:focus,
+  .message-form input:focus {
+    animation: none;
+    border-color: var(--accent);
+  }
 }
 input::placeholder,
 textarea::placeholder {

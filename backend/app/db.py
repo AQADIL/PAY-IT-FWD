@@ -43,3 +43,7 @@ def initialize():
             db.add(StateLock(id=1, version=0))
         if db.get(Fund, 1) is None:
             db.add(Fund(id=1, balance_units=0, reserved_units=0))
+    if os.environ.get('DEMO_SEED', 'false').lower() == 'true':
+        from .demo_seed import seed_demo
+        with SessionLocal.begin() as db:
+            seed_demo(db)

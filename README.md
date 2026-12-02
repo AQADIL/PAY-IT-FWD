@@ -190,3 +190,13 @@ Most application implementation was completed with Codex under the author's dire
 The completed [77-second browser recording](docs/demo/pay-it-fwd-demo.mp4) shows a saved real Claude plan, a new booking/hold and settlement. Provider actions use a separate authenticated API context; customer actions use the UI. [DEMO.md](docs/DEMO.md) records the exact scope, file details and evaluation evidence.
 
 The remaining pilot limits include unverified identities and skill claims, human moderation capacity, no production security audit, no physical-phone acceptance test, no public deployment, and no claim of proven real-world demand.
+
+## Automatic hackathon demo data
+
+The example configuration enables `DEMO_SEED=true`. On startup, the backend adds clearly marked synthetic data: 33 DEMO accounts, 60 varied offers in English, Russian and Kazakh, three founder service pledges and up to 24 open community tasks. All wallets start at zero. There are no fabricated reviews or issued FH. The tasks reserve 12 FH against 48 FH of explicitly simulated founder commitments; an existing fund is never allowed to exceed its actual configured capacity.
+
+Seeding is transactional and idempotent: restarting does not duplicate entries or overwrite existing accounts, passwords, balances or edited content. Set `DEMO_SEED=false` to disable future seeding; this does not delete existing records. Use a separate clean database for a real pilot.
+
+For interactive jury evaluation, set your own `DEMO_PASSWORD` in the ignored `.env` **before the first seeded startup**. The demo founders are `founder1@demo.payitfwd.invalid`, `founder2@demo.payitfwd.invalid` and `founder3@demo.payitfwd.invalid`. The first two can independently approve a submitted task in separate sessions. Never publish the password. If it is absent, a cryptographically random unknown password is hashed for these accounts; no password is printed or saved. Visitors can still register their own zero-balance account and browse or claim tasks. For an already seeded installation without a known password, create separate real founder accounts using the bootstrap command rather than changing existing seed credentials.
+
+These records are test fixtures for a hackathon, not evidence of real customers, verified expertise, completed work or community adoption. Automated tests explicitly disable startup seeding.
