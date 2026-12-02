@@ -15,7 +15,7 @@ PAY IT FWD is a working service-exchange pilot. Members earn FH through complete
 
 The Bridge and mobile captures show explicitly named isolated QA records, not real customer activity.
 
-[Earlier 77-second demo](docs/demo/pay-it-fwd-demo.mp4) — shows the v2 exchange lifecycle, before Time Bridge and the 3D landing revision. English captions, no audio; isolated test accounts and simulated service delivery are labeled throughout.
+**[Watch the 112-second product demo](docs/demo/pay-it-fwd-demo-v3.mp4)** — actual interface recording, English narration, subtitles and sound effects. Sample accounts and simulated delivery are disclosed. [Recording details](docs/DEMO.md).
 
 Built for **Claude Code Build Day Astana · Breakthrough · original idea**.
 

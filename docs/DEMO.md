@@ -1,39 +1,31 @@
-# Recorded demo — v2
+# Recorded demo — v3
 
-[Watch PAY IT FWD — 77-second demo](demo/pay-it-fwd-demo.mp4)
+[Watch the 112-second PAY IT FWD walkthrough](demo/pay-it-fwd-demo-v3.mp4)
 
-This earlier recording predates Time Bridge, the 3D hourglass and the latest authentication transitions. It documents the v2 lifecycle. No new recording was made for the subsequent revision.
+[Public video file](https://raw.githubusercontent.com/AQADIL/PAY-IT-FWD/main/docs/demo/pay-it-fwd-demo-v3.mp4)
 
-The completed file is `docs/demo/pay-it-fwd-demo.mp4`: **76.933333 seconds**, 1440 × 1010, H.264, 3,260,415 bytes. It has English on-screen captions and no audio track.
+The completed file is **112.000 seconds**, **1440 × 1000**, H.264 video and AAC audio, **8,748,748 bytes**. It includes English neural narration, restrained sound effects, a visible cursor, edited transitions and English captions in a dedicated 120-pixel strip below the interface. A permanent **DEMO · SAMPLE DATA** label identifies the recording throughout.
 
-This is an actual browser recording. A permanent label identifies isolated test accounts and simulated service delivery. It demonstrates application behavior, not a real person completing a service or real customer adoption.
+This is actual browser footage of the isolated QA application. Catalogue entries and service delivery are demonstration data, not real customer activity. UI recordings are edited and their timing is adjusted; waiting for the AI response is shortened. No AI answer or wallet balance was fabricated for the recording.
 
 ## What the recording shows
 
-1. The landing, scroll-driven exchange explanation, live quote calculator, Kazakh language choice and guided authentication.
-2. An existing demonstration member's earned-hours journal and available 1 FH balance from the earlier E2E scenario.
-3. A saved plan produced by an actual Claude API call, including the tool trace and the explicit caveat that the provider's design skills are unverified.
-4. A new booking submitted through the customer UI, reserving 1 FH.
-5. Provider acceptance/start/completion through a separately authenticated API context, with the corresponding state changes visible in the customer browser. The customer performs their start and completion actions through the UI.
-6. The settled wallet with 0 available FH and 0 held FH, followed by rules and pilot limits.
-7. Captions identifying Claude Code's auditor contribution, its 17 passing tests and the full 75-test backend run.
+| Time | Recorded content |
+| --- | --- |
+| 00:00–00:14 | The landing and the animated 3D hourglass explaining how help moves forward. |
+| 00:14–00:29 | Ten catalogue categories, generated Fwd illustrations, a cooking search, and an actual offer's scope and price. |
+| 00:29–00:48 | A new QA member with zero FH selects a real catalogue destination in Time Bridge and sees an earning route. |
+| 00:48–01:10 | An actual Claude API request produces a meal-planning offer draft. The title is edited in the real offer wizard; the draft is not published. |
+| 01:10–01:26 | An existing completed sample exchange is opened. The narration distinguishes that historical result from a live service delivery. |
+| 01:26–01:42 | The existing demonstration member's actual wallet and ledger: 2 available FH and 0 held FH. This is a separate account from the zero-balance Bridge example. |
+| 01:42–01:52 | The Breakthrough track, original concept credit to Akadil, and separate Claude Code and Claude API contributions. |
 
-The model plan was generated and saved **before** the booking and recording; the video does not show a streamed live Claude response. The initial 1 FH was existing isolated test state, not a signup gift. The recording's second exchange consumes that remaining balance. The prior task approvals and earlier exchange are covered by the separate E2E record in [VERIFICATION.md](VERIFICATION.md).
+The end card credits **Claude Code: financial auditor + 17 tests** and **Claude API: plans, quotes, offer drafts**. Their evidence is described in [CLAUDE_CODE.md](CLAUDE_CODE.md). Full exchange lifecycle checks, including reservations, approvals and settlement, are documented in [VERIFICATION.md](VERIFICATION.md).
 
 ## Verification
 
-The encoded duration, dimensions, video codec and absence of an audio stream were checked with `ffprobe`. Representative frames at 8, 35, 55 and 73 seconds were inspected during recording verification. The app interactions remain visible beneath the English captions.
+`ffprobe` confirmed the duration, resolution and H.264/AAC streams. Representative encoded frames at 22, 38, 60, 78, 94 and 108 seconds were inspected. The cursor and interactions remain visible; subtitles occupy their own strip rather than covering controls. The recorded offer-draft request returned HTTP 200 with a concrete editable draft.
 
-No credentials, provider headers or environment files are intended as demo content. The recording is not a physical-phone test or a production security audit.
+The earlier [76.9-second silent lifecycle recording](demo/pay-it-fwd-demo.mp4) is retained as an archive. The v3 file is the current submission walkthrough.
 
-## Evaluation evidence
-
-| Criterion | Weight in the reviewed brief | Evidence in the project |
-| --- | --- | --- |
-| Functionality | 30 | The recording shows actual planning, reservation, state transitions and settlement. The E2E record additionally covers registration, backed earning, publishing and moderation. |
-| Quality | 20 | Locked setup, transactional/concurrent-spend tests, real PostgreSQL testing and the read-only auditor. |
-| Claude Code / new capabilities | 20 | Inspectable auditor, snapshot/CLI implementation and 17 generated tests; separately, real runtime Claude planning/quote integration. See [CLAUDE_CODE.md](CLAUDE_CODE.md). |
-| Value | 15 | A concrete path from a useful contribution to needed help, with an explicit first-earnings mechanism. Real-world value remains a pilot hypothesis. |
-| Video | 15 | A completed captioned recording under two minutes, with isolated-data and simulated-delivery disclosure. |
-
-Use the organizer repository as the submission source and the personal repository as its mirror. A public deployment is not claimed; the local/Docker instructions remain available to judges.
+Use the organizer repository as the submission source and the public personal repository as its mirror. The video demonstrates a local application; it does not claim a public application deployment, verified service providers, insurance or real customer adoption. No numerical judging weights are asserted here.
