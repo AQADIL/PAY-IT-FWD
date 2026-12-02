@@ -4,6 +4,7 @@ from typing import Literal
 from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+from .pricing import CategoryId
 
 
 class Input(BaseModel):
@@ -45,7 +46,7 @@ class QuoteInput(Input):
 class OfferInput(QuoteInput):
     title: str = Field(min_length=4, max_length=160)
     description: str = Field(min_length=20, max_length=5000)
-    category: Literal['learning', 'languages', 'creative', 'digital', 'career']
+    category: CategoryId
     mode: Literal['online', 'public'] = 'online'
     city: str = Field(default='', max_length=100)
     availability: str = Field(default='', max_length=500)

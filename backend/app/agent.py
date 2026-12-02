@@ -22,7 +22,7 @@ from app.auth import current_user, utc
 from app.db import get_db
 from app.models import AgentPlan, Block, Booking, CommunityTask, Offer, User
 from app.localization import LANGUAGE_NAMES, current_language, t
-from app.pricing import fh as money, offer_price_units, quote
+from app.pricing import CategoryId, fh as money, offer_price_units, quote
 from app.services import ACTIVE_STATUSES
 
 router = APIRouter(prefix="/agent", tags=["agent"])
@@ -48,7 +48,7 @@ class QuoteRequest(StrictModel):
 
 class SearchInput(StrictModel):
     query: str = Field(default="", max_length=160)
-    category: Literal['learning', 'languages', 'creative', 'digital', 'career'] | None = None
+    category: CategoryId | None = None
 
 
 class OfferInput(StrictModel):
@@ -99,7 +99,7 @@ class OfferDraftRequest(StrictModel):
 class DraftFields(StrictModel):
     title: str = Field(min_length=4, max_length=120)
     description: str = Field(min_length=20, max_length=1600)
-    category: Literal['learning', 'languages', 'creative', 'digital', 'career']
+    category: CategoryId
     minutes: int = Field(ge=15, le=480, multiple_of=15)
     skill: int = Field(ge=0, le=2)
     mental: int = Field(ge=0, le=2)
@@ -148,7 +148,7 @@ Search using one to three distinctive words, not a whole sentence. Results match
 ranked candidates, not proof of relevance; read their actual scope. If a narrow search returns nothing,
 retry with an empty query in the relevant category, then with empty query and no category before claiming
 there is no suitable supply. A search miss is not an empty catalogue. Valid service categories are learning,
-languages, creative, digital and career. For community tasks, retry with an empty query when keywords miss.
+languages, creative, digital, career, household, cooking, moving, repairs and wellbeing. For community tasks, retry with an empty query when keywords miss.
 """
 
 
@@ -550,7 +550,9 @@ The output is a draft for the member to edit, then submit for independent human 
 approved listing, skill certification, booking, payment or promise of demand. Never invent qualifications,
 experience, work samples, customers, contact details, guarantees or URLs. Use conservative S/C/P scores
 0..2: S skill complexity, C mental load, P physical load; base scores on the actual proposed work.
-Only online, low-risk services in learning, languages, creative, digital or career are supported here.
+This draft assistant proposes online, low-risk sessions in learning, languages, creative, digital,
+career, household, cooking, moving, repairs or wellbeing. For practical categories, propose remote
+planning or guidance and explicitly label it online; do not pretend it includes physical work.
 Never draft regulated medical/legal/investment advice, hazardous work, credential/account access,
 impersonation or academic cheating. If the requested scope is unsafe or unsupported, return draft=null
 and explain the boundary; optionally ask one question that redirects to a permitted scope.

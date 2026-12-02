@@ -1230,6 +1230,26 @@ textarea::placeholder {
   font-size: 11px;
   opacity: 0.8;
 }
+.explore-toolbar {
+  min-width: 0;
+}
+.explore-toolbar .category-tabs > button {
+  min-height: 44px;
+}
+@media (max-width: 760px) {
+  .explore-toolbar .category-tabs {
+    max-width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    padding: 4px 2px 10px;
+  }
+  .explore-toolbar .category-tabs > button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}
 .offers-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

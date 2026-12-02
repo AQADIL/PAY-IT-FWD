@@ -193,7 +193,9 @@ The remaining pilot limits include unverified identities and skill claims, human
 
 ## Automatic hackathon demo data
 
-The example configuration enables `DEMO_SEED=true`. On startup, the backend adds clearly marked synthetic data: 33 DEMO accounts, 60 varied offers in English, Russian and Kazakh, three founder service pledges and up to 24 open community tasks. All wallets start at zero. There are no fabricated reviews or issued FH. The tasks reserve 12 FH against 48 FH of explicitly simulated founder commitments; an existing fund is never allowed to exceed its actual configured capacity.
+The example configuration enables `DEMO_SEED=true`. On startup, the backend adds clearly marked synthetic data: 103 DEMO accounts, 180 varied offers in English, Russian and Kazakh, three founder service pledges (183 offers total), and up to 24 open community tasks. Ten categories cover learning, languages, creative work, digital help, career, household tasks, cooking, moving, repairs and wellbeing. All wallets start at zero. There are no fabricated reviews or issued FH. The tasks reserve 12 FH against 48 FH of explicitly simulated founder commitments; an existing fund is never allowed to exceed its actual configured capacity.
+
+Practical examples include meal preparation, light cargo, packing, luggage handling, sewing, plant care, small repairs, mathematics and nonmedical relaxation. Each listing defines a concrete deliverable and boundaries in its language. Physical meetings use agreed public or shared premises; this version does not arrange private-home visits. Demo listings do not establish professional qualifications, insurance or verified storage facilities.
 
 Seeding is transactional and idempotent: restarting does not duplicate entries or overwrite existing accounts, passwords, balances or edited content. Set `DEMO_SEED=false` to disable future seeding; this does not delete existing records. Use a separate clean database for a real pilot.
 

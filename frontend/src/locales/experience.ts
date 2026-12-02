@@ -89,7 +89,7 @@ export const experienceCopy: Record<Locale, ExperienceCopy> = {
     ],
     categoryQuestion: "What kinds of help can I exchange?",
     categoryAnswer:
-      "The pilot currently supports these areas. Keep sessions low-risk, online or in public places. Availability depends on offers published by members.",
+      "Cooking in a shared kitchen, packing for a move, organising household items, simple repairs, learning and non-medical wellbeing. Meet online or in public and shared spaces. Medical treatment, gas and high-voltage work are excluded. Availability depends on offers published by members.",
   },
   ru: {
     faqNav: "Вопросы",
@@ -163,7 +163,7 @@ export const experienceCopy: Record<Locale, ExperienceCopy> = {
     ],
     categoryQuestion: "Какой помощью можно обмениваться?",
     categoryAnswer:
-      "Сейчас пилот поддерживает эти направления. Выбирай помощь с низким риском, онлайн или в общественных местах. Наличие услуг зависит от предложений участников.",
+      "Готовка на общей кухне, упаковка вещей для переезда, организация быта, мелкий ремонт, обучение и немедицинские практики благополучия. Встречи проходят онлайн, в общественных или общих пространствах. Лечение, работа с газом и высоким напряжением исключены. Наличие услуг зависит от предложений участников.",
   },
   kk: {
     faqNav: "Сұрақтар",
@@ -237,6 +237,6 @@ export const experienceCopy: Record<Locale, ExperienceCopy> = {
     ],
     categoryQuestion: "Қандай көмекпен алмасуға болады?",
     categoryAnswer:
-      "Пилот қазір мына бағыттарды қолдайды. Тәуекелі төмен көмекті онлайн немесе қоғамдық орында таңда. Қызметтердің қолжетімділігі қатысушылардың ұсыныстарына байланысты.",
+      "Ортақ асүйде тамақ дайындау, көшуге заттарды жинау, тұрмыстық заттарды реттеу, шағын жөндеу, оқу және медициналық емес әл-ауқат дағдылары. Кездесулер онлайн, қоғамдық немесе ортақ кеңістікте өтеді. Емдеу, газ және жоғары кернеумен жұмыс істеуге болмайды. Қызметтердің қолжетімділігі қатысушылардың ұсыныстарына байланысты.",
   },
 };

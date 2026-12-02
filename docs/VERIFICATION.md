@@ -97,6 +97,10 @@ The earlier source review in `DESIGN_REVIEW.md` explains bugs found and correcte
 
 ## Pilot limits
 
+The subsequent requested demo expansion was checked separately: 103 explicitly marked DEMO accounts, 180 service listings plus three founder pledges, and 24 open tasks across ten categories. Two focused seed tests passed, covering fresh initialization, repeat initialization, legacy upgrades preserving edited content, server-derived prices and ledger audits. A further 37 category, localization and draft tests passed. The deployed PostgreSQL snapshot passed all 13 financial checks at 14:07 UTC. These fixture counts are not real adoption.
+
+The dialog fix was exercised with empty and filled forms: X, Escape and a backdrop click closed the native dialog and restored scrolling without submitting an offer. The textarea remained 150px tall with 16px text in the tested 390px dark layout. The ten-category filter was checked in EN/RU/KK at 390px; its own horizontal scroll did not overflow the document, and controls had 44px targets.
+
 The app has no real identity verification, independent skill certification, production penetration test, production security audit or demonstrated anti-collusion guarantee. Founder pledges are recorded obligations, not insured collateral. Moderation depends on accountable people; an appeal can remain unresolved if the necessary FH have already been spent. Authentication and AI rate limits are process-local, so scaling to multiple API workers needs shared controls. Public hosting, operational backups and real-user validation remain separate work.
 
 Test fixtures and a demonstration are not real customer adoption, completed human help or investment evidence. The academic source report's simulations are not treated as measured traction.

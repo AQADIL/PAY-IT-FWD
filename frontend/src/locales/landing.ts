@@ -104,7 +104,7 @@ export const landingCopy: Record<Locale, Copy> = {
       },
       {
         title: "Start small. Meet safely.",
-        body: "This pilot is for adults and low-risk help, online or in public places. Block unwanted contact and report problems. Medical, legal, hazardous and emergency services are outside the pilot.",
+        body: "For adults exchanging everyday help online or in public and shared spaces, from cooking to simple repairs. Wellbeing support is non-medical. Medical treatment, legal services, gas, high-voltage and emergency work are excluded. Block unwanted contact and report problems.",
       },
     ],
     closing: ["Someone needs", "what you know."],
@@ -181,7 +181,7 @@ export const landingCopy: Record<Locale, Copy> = {
       },
       {
         title: "Шағын істен баста. Қауіпсіз кездес.",
-        body: "Пилот кәмелетке толғандарға, қауіпі төмен онлайн немесе қоғамдық жердегі көмекке арналған. Қажетсіз байланысты бұғаттап, мәселе туралы хабарла. Медициналық, заңдық, қауіпті және шұғыл қызметтер пилотқа кірмейді.",
+        body: "Ересектер онлайн, қоғамдық немесе ортақ кеңістікте күнделікті көмекпен алмасады: тамақ дайындаудан шағын жөндеуге дейін. Әл-ауқат қолдауы медициналық емес. Емдеу, заңгерлік қызмет, газ, жоғары кернеу және шұғыл жұмыстарға болмайды. Қажетсіз байланысты бұғаттап, мәселені хабарла.",
       },
     ],
     closing: ["Сенің білімің", "біреуге қажет."],
@@ -258,7 +258,7 @@ export const landingCopy: Record<Locale, Copy> = {
       },
       {
         title: "Начинай с малого. Встречайся безопасно.",
-        body: "Пилот рассчитан на взрослых и помощь с низким риском: онлайн или в общественных местах. Блокируй нежелательные контакты и сообщай о проблемах. Медицинские, юридические, опасные и экстренные услуги не входят в пилот.",
+        body: "Взрослые обмениваются повседневной помощью онлайн, в общественных и общих пространствах: от готовки до мелкого ремонта. Поддержка благополучия — немедицинская. Лечение, юридические услуги, газ, высокое напряжение и экстренные работы исключены. Блокируй нежелательные контакты и сообщай о проблемах.",
       },
     ],
     closing: ["Кому-то нужно", "то, что умеешь ты."],

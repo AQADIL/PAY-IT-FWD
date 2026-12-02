@@ -387,8 +387,14 @@ export function ExplorePage({ user, config, refreshUser }: PageProps) {
             aria-label={p("searchOffers")}
           />
         </label>
-        <div className="category-tabs">
+        <div
+          className="category-tabs"
+          role="group"
+          aria-label={p("filterByCategory")}
+        >
           <button
+            type="button"
+            aria-pressed={!category}
             className={!category ? "selected" : ""}
             onClick={() => setCategory("")}
           >
@@ -396,7 +402,9 @@ export function ExplorePage({ user, config, refreshUser }: PageProps) {
           </button>
           {config?.categories.map((item) => (
             <button
+              type="button"
               key={item.id}
+              aria-pressed={category === item.id}
               className={category === item.id ? "selected" : ""}
               onClick={() => setCategory(item.id)}
             >

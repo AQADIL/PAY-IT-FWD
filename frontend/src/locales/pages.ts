@@ -289,9 +289,9 @@ const copy = {
     ru: "Люди, которые помогут",
   },
   findASkillYouNeedArrangeAn: {
-    en: "Find a skill you need. Arrange an exchange.",
-    kk: "Қажет дағдыңды тап. Көмек алмасуды келіс.",
-    ru: "Найди нужный навык и согласуй обмен.",
+    en: "Everyday help: cooking, moving, simple repairs, learning and non-medical wellbeing.",
+    kk: "Күнделікті көмек: тамақ дайындау, көшу, шағын жөндеу, оқу және медициналық емес әл-ауқат дағдылары.",
+    ru: "Помощь в жизни: готовка, переезд, мелкий ремонт, обучение и немедицинские практики благополучия.",
   },
   whatHelpAreYouLookingFor: {
     en: "What help are you looking for?",
@@ -302,6 +302,11 @@ const copy = {
     en: "Search offers",
     kk: "Ұсыныстарды іздеу",
     ru: "Поиск услуг",
+  },
+  filterByCategory: {
+    en: "Filter by category",
+    kk: "Санат бойынша сүзу",
+    ru: "Фильтр по категории",
   },
   all: {
     en: "All",
@@ -869,9 +874,9 @@ const copy = {
     ru: "Знакомиться безопасно",
   },
   agreeOnTheResultAndMeetingPlace: {
-    en: "Agree on the result and meeting place in advance. Meet in a public place for in-person help.",
-    kk: "Нәтиже мен кездесу орнын алдын ала келіс. Бетпе-бет көмек үшін қоғамдық орынды таңда.",
-    ru: "Заранее согласуй результат и место встречи. Для очной помощи выбирай общественное место.",
+    en: "Agree on the result, tools, physical limits and meeting place in advance. Meet online or in a public or shared space, such as a workshop or community kitchen.",
+    kk: "Нәтижені, құралдарды, физикалық шектеулерді және кездесу орнын алдын ала келіс. Онлайн немесе шеберхана, ортақ асүй сияқты қоғамдық не ортақ кеңістікте кездес.",
+    ru: "Заранее согласуй результат, инструменты, физические ограничения и место встречи. Встречайтесь онлайн, в общественном или общем пространстве: например, мастерской или общей кухне.",
   },
   keepAgreementsInTheExchangeChatOpen: {
     en: "Keep agreements in the exchange chat. Open a dispute from the exchange if a problem occurs.",
@@ -1104,9 +1109,9 @@ const copy = {
     ru: "Обмен между взрослыми",
   },
   youMustBe18OrOlderHelp: {
-    en: "You must be 18 or older. Help takes place online or in a public place. Agree on a clear result and time first. Medical, dangerous and illegal services are prohibited.",
-    kk: "Қатысу үшін 18 жасқа толу керек. Көмек онлайн немесе қоғамдық орында көрсетіледі. Нақты нәтиже мен уақытты алдын ала келіс. Медициналық, қауіпті және заңсыз қызметтерге тыйым салынады.",
-    ru: "Участвовать можно с 18 лет. Помощь проходит онлайн или в общественном месте. Заранее согласуй конкретный результат и время. Медицинские, опасные и незаконные услуги запрещены.",
+    en: "You must be 18 or older. Everyday help takes place online or in public and shared spaces, including workshops, community kitchens and public collection points. Agree on the result, time and safe working limits first. Wellbeing activities are non-medical. Medical treatment, legal services, gas, high-voltage, emergency and illegal work are prohibited.",
+    kk: "Қатысу үшін 18 жасқа толу керек. Күнделікті көмек онлайн, қоғамдық және ортақ кеңістікте, соның ішінде шеберханада, ортақ асүйде және қоғамдық қабылдау орындарында көрсетіледі. Нәтижені, уақытты және қауіпсіз жұмыс шегін алдын ала келіс. Әл-ауқат іс-шаралары медициналық емес. Емдеу, заңгерлік қызмет, газ, жоғары кернеу, шұғыл және заңсыз жұмыстарға тыйым салынады.",
+    ru: "Участвовать можно с 18 лет. Повседневная помощь проходит онлайн, в общественных и общих пространствах: мастерских, общих кухнях и общественных пунктах передачи вещей. Заранее согласуй результат, время и безопасные границы работы. Практики благополучия — немедицинские. Лечение, юридические услуги, газ, высокое напряжение, экстренные и незаконные работы запрещены.",
   },
   howHoursWork: {
     en: "How hours work",
@@ -1134,9 +1139,9 @@ const copy = {
     ru: "Проверка навыков",
   },
   aModeratorReviewsTheDescriptionAndWork: {
-    en: "A moderator reviews the description and work sample. This is not identity verification or a guarantee of competence. Never share passwords, documents or financial account access. Choose a public meeting place.",
-    kk: "Модератор сипаттама мен жұмыс үлгісін қарайды. Бұл жеке басты растау немесе біліктілік кепілі емес. Құпиясөздерді, құжаттарды және қаржы аккаунттарына қолжетімділікті берме. Кездесу үшін қоғамдық орынды таңда.",
-    ru: "Модератор рассматривает описание и пример работы. Это не удостоверение личности и не гарантия компетентности. Не передавай пароли, документы и доступ к финансовым аккаунтам. Для встречи выбирай общественное место.",
+    en: "A moderator reviews the description and work sample. This is not identity verification, insurance or a guarantee of competence. Never share passwords, documents or financial account access. Choose a public or shared meeting space and stay within the agreed task.",
+    kk: "Модератор сипаттама мен жұмыс үлгісін қарайды. Бұл жеке басты растау, сақтандыру немесе біліктілік кепілі емес. Құпиясөздерді, құжаттарды және қаржы аккаунттарына қолжетімділікті берме. Қоғамдық не ортақ кеңістікті таңдап, келісілген тапсырма шегінен шықпа.",
+    ru: "Модератор рассматривает описание и пример работы. Это не подтверждение личности, страховка или гарантия компетентности. Не передавай пароли, документы и доступ к финансовым аккаунтам. Выбирай общественное или общее пространство и соблюдай согласованные границы задачи.",
   },
   whatWeStore: {
     en: "What we store",

@@ -1,4 +1,7 @@
 from decimal import Decimal, ROUND_HALF_UP
+from typing import Literal
+
+CategoryId = Literal['learning', 'languages', 'creative', 'digital', 'career', 'household', 'cooking', 'moving', 'repairs', 'wellbeing']
 
 RULE_VERSION = 'FH-1'
 
@@ -13,6 +16,11 @@ CATEGORIES = [
     {'id': 'creative', 'label': 'Дизайн и творчество'},
     {'id': 'digital', 'label': 'Цифровая помощь'},
     {'id': 'career', 'label': 'Карьера'},
+    {'id': 'household', 'label': 'Помощь по хозяйству'},
+    {'id': 'cooking', 'label': 'Готовка'},
+    {'id': 'moving', 'label': 'Перевозка и хранение'},
+    {'id': 'repairs', 'label': 'Мелкий ремонт'},
+    {'id': 'wellbeing', 'label': 'Отдых и самочувствие'},
 ]
 
 
