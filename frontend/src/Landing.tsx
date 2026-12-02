@@ -1,5 +1,7 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import {
+  AnimatePresence,
   motion,
   useMotionValueEvent,
   useReducedMotion,
@@ -8,15 +10,246 @@ import {
 } from "motion/react";
 import {
   ArrowDown,
+  ArrowRight,
   ArrowUpRight,
   Check,
+  ChevronDown,
   Clock3,
-  HandHeart,
-  ShieldCheck,
-  Sparkles,
+  Plus,
 } from "lucide-react";
-import { Brand, Mark } from "./ui";
+import { api, fh } from "./api";
 import type { Config } from "./api";
+import { Brand, ErrorNotice, LanguageSwitcher, Mascot } from "./ui";
+import { useLocale } from "./i18n";
+import { landingCopy } from "./locales/landing";
+import "./landing-v2.css";
+
+const ease = [0.22, 1, 0.36, 1] as const;
+
+function HourJourney() {
+  const { locale } = useLocale();
+  const copy = landingCopy[locale];
+  const track = useRef<HTMLElement>(null);
+  const reduced = useReducedMotion();
+  const [stage, setStage] = useState(0);
+  const { scrollYProgress } = useScroll({
+    target: track,
+    offset: ["start 25%", "end 80%"],
+  });
+  const rotation = useTransform(scrollYProgress, [0, 1], [-18, 340]);
+  const coinX = useTransform(
+    scrollYProgress,
+    [0, 0.5, 1],
+    ["-45%", "45%", "-45%"],
+  );
+  useMotionValueEvent(scrollYProgress, "change", (value) => {
+    const next = Math.min(2, Math.floor(value * 3));
+    setStage((previous) => (previous === next ? previous : next));
+  });
+  return (
+    <section id="how" className="lp-journey" ref={track}>
+      <div className="lp-journey-sticky">
+        <h2>
+          {copy.storyTitle[0]}
+          <br />
+          <span>{copy.storyTitle[1]}</span>
+        </h2>
+        <p>{copy.storyIntro}</p>
+        <div className="lp-hour-stage" aria-hidden="true">
+          <svg className="lp-orbit-path" viewBox="0 0 400 260">
+            <ellipse cx="200" cy="130" rx="180" ry="85" />
+          </svg>
+          <motion.div
+            className="lp-hour-token"
+            style={reduced ? undefined : { rotate: rotation, x: coinX }}
+          >
+            <Clock3 />
+            <strong>FH</strong>
+          </motion.div>
+          <Mascot
+            pose={stage === 0 ? "guide" : stage === 1 ? "celebrate" : "wave"}
+            className="lp-journey-mascot"
+          />
+          <AnimatePresence mode="wait">
+            <motion.span
+              key={stage}
+              className="lp-stage-word"
+              initial={reduced ? false : { y: 12, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: -12, opacity: 0 }}
+            >
+              {copy.steps[stage].verb}
+            </motion.span>
+          </AnimatePresence>
+        </div>
+        <div className="lp-journey-progress" aria-hidden="true">
+          <motion.span style={{ scaleX: reduced ? 1 : scrollYProgress }} />
+        </div>
+      </div>
+      <div className="lp-journey-chapters">
+        {copy.steps.map((step, index) => (
+          <article
+            className="lp-chapter"
+            key={index}
+            data-active={stage === index}
+          >
+            <span className="lp-step-index">
+              {String(index + 1).padStart(2, "0")}
+              <ArrowDown size={20} />
+            </span>
+            <h3>{step.title}</h3>
+            <p>{step.body}</p>
+            <span className="lp-chapter-note">
+              <Check size={17} />
+              {step.note}
+            </span>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function TimeCalculator() {
+  const { locale } = useLocale();
+  const copy = landingCopy[locale];
+  const [minutes, setMinutes] = useState(60);
+  const [skill, setSkill] = useState(0);
+  const [effort, setEffort] = useState(0);
+  const [retry, setRetry] = useState(0);
+  const [quote, setQuote] = useState<{
+    price_fh: string;
+    rate_fh: string;
+  } | null>(null);
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(true);
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    const controller = new AbortController();
+    setPending(true);
+    setError("");
+    const timer = window.setTimeout(() => {
+      void api<{ price_fh: string; rate_fh: string }>("/quotes/preview", {
+        method: "POST",
+        body: JSON.stringify({ minutes, skill, mental: effort, physical: 0 }),
+        signal: controller.signal,
+      })
+        .then((result) => {
+          if (!controller.signal.aborted) {
+            setQuote(result);
+            setPending(false);
+          }
+        })
+        .catch((reason) => {
+          if (!controller.signal.aborted) {
+            setError(reason instanceof Error ? reason.message : copy.retry);
+            setPending(false);
+          }
+        });
+    }, 180);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [minutes, skill, effort, retry, locale, copy.retry]);
+  return (
+    <section className="lp-calculator" id="time">
+      <div className="lp-calculator-intro">
+        <h2>
+          {copy.quoteTitle[0]}
+          <br />
+          <span>{copy.quoteTitle[1]}</span>
+        </h2>
+        <p>{copy.quoteIntro}</p>
+        <Mascot pose="think" className="lp-calculator-mascot" />
+      </div>
+      <div className="lp-calculator-tool">
+        <label className="lp-duration">
+          <span>{copy.minutes}</span>
+          <strong>
+            {minutes}
+            <small>{copy.unit}</small>
+          </strong>
+          <input
+            aria-label={copy.minutes}
+            type="range"
+            min="15"
+            max="180"
+            step="15"
+            value={minutes}
+            onChange={(event) => setMinutes(Number(event.target.value))}
+          />
+        </label>
+        {[
+          {
+            label: copy.skill,
+            choices: copy.levels,
+            value: skill,
+            set: setSkill,
+          },
+          {
+            label: copy.effort,
+            choices: copy.effortLevels,
+            value: effort,
+            set: setEffort,
+          },
+        ].map((group) => (
+          <fieldset className="lp-levels" key={group.label}>
+            <legend>{group.label}</legend>
+            <div>
+              {group.choices.map((label, index) => (
+                <button
+                  type="button"
+                  key={label}
+                  aria-pressed={group.value === index}
+                  onClick={() => group.set(index)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+        <div
+          className="lp-calculation-result"
+          aria-live="polite"
+          aria-busy={pending}
+        >
+          <div>
+            <span>{copy.result}</span>
+            <strong>
+              <motion.span
+                key={quote?.price_fh}
+                initial={reduced ? false : { y: 8, opacity: 0.5 }}
+                animate={{ y: 0, opacity: 1 }}
+              >
+                {error ? "—" : quote ? fh(quote.price_fh) : "—"}
+              </motion.span>
+              <small>FH</small>
+            </strong>
+          </div>
+          <div className="lp-rate">
+            {pending ? (
+              <span>{copy.pending}</span>
+            ) : quote && !error ? (
+              <>
+                <Clock3 size={18} />
+                <span>
+                  {fh(quote.rate_fh)} {copy.rate}
+                </span>
+              </>
+            ) : null}
+          </div>
+        </div>
+        <ErrorNotice
+          message={error}
+          retry={() => setRetry((value) => value + 1)}
+        />
+        <p className="lp-quote-note">{copy.quoteNote}</p>
+      </div>
+    </section>
+  );
+}
 
 export default function Landing({
   start,
@@ -26,300 +259,181 @@ export default function Landing({
 }: {
   start: () => void;
   login: () => void;
-  themeToggle: React.ReactNode;
+  themeToggle: ReactNode;
   config: Config | null;
 }) {
-  const section = useRef<HTMLElement>(null);
-  const stepsRef = useRef<HTMLDivElement>(null);
-  const stepElements = useRef<(HTMLElement | null)[]>([]);
-  const [artworkUnavailable, setArtworkUnavailable] = useState(false);
-  const [activeStep, setActiveStep] = useState(0);
-  const [path, setPath] = useState({ top: 25, left: 25, height: 0 });
+  const { locale } = useLocale();
+  const copy = landingCopy[locale];
+  const hero = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
   const { scrollYProgress } = useScroll({
-    target: section,
-    offset: ["start end", "end start"],
+    target: hero,
+    offset: ["start start", "end start"],
   });
-  const rotate = useTransform(scrollYProgress, [0, 1], [-14, 18]);
-  const y = useTransform(scrollYProgress, [0, 1], [40, -45]);
-  const { scrollYProgress: storyProgress } = useScroll({
-    target: stepsRef,
-    offset: ["start 65%", "end 45%"],
-  });
-  const grainPosition = useTransform(
-    storyProgress,
-    (value) => `${value * 100}%`,
-  );
-  useMotionValueEvent(storyProgress, "change", (value) =>
-    setActiveStep(Math.min(2, Math.round(value * 2))),
-  );
-  useLayoutEffect(() => {
-    const container = stepsRef.current;
-    if (!container) return;
-    function measure() {
-      const first = stepElements.current[0],
-        last = stepElements.current[2];
-      const icon = first?.querySelector<HTMLElement>(".step-track");
-      if (first && last && icon)
-        setPath({
-          top: first.offsetTop + icon.offsetHeight / 2,
-          left: icon.offsetWidth / 2,
-          height: last.offsetTop - first.offsetTop,
-        });
-    }
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(container);
-    return () => observer.disconnect();
-  }, []);
+  const artY = useTransform(scrollYProgress, [0, 1], [0, 100]);
+  const arrowRotate = useTransform(scrollYProgress, [0, 1], [-22, 25]);
   return (
-    <div className="landing">
-      <header className="landing-nav">
+    <div className="lp" lang={locale}>
+      <header className="lp-nav">
         <Brand
-          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          onClick={() =>
+            window.scrollTo({
+              top: 0,
+              behavior: reduced ? "instant" : "smooth",
+            })
+          }
         />
         <nav>
-          <a href="#how">Как это работает</a>
-          <a href="#trust">Доверие</a>
+          <a href="#how">{copy.how}</a>
+          <a href="#trust">{copy.trust}</a>
         </nav>
-        <div className="nav-actions">
+        <div className="lp-nav-actions">
+          <LanguageSwitcher />
           {themeToggle}
-          <button className="button small outline" onClick={login}>
-            Войти
-            <ArrowUpRight size={16} />
+          <button type="button" className="lp-login" onClick={login}>
+            {copy.login}
+            <ArrowUpRight size={17} />
           </button>
         </div>
       </header>
       <main>
-        <section className="hero" ref={section}>
-          <div className="hero-copy">
+        <section className="lp-hero" ref={hero}>
+          <div className="lp-hero-heading">
             <h1>
-              Твоё время.
-              <br />
-              Чья-то <span>возможность.</span>
+              <span>{copy.hero[0]}</span>
+              <span>
+                {copy.hero[1]} <em>{copy.hero[2]}</em>
+              </span>
             </h1>
-            <p>
-              Помогай людям и зарабатывай Forward Hours. Меняй заработанные часы
-              на помощь для себя.
-            </p>
-            <button className="button primary large-button" onClick={start}>
-              Начать обмен
-              <ArrowUpRight size={20} />
-            </button>
-            <a href="#how" className="hero-scroll">
-              <span className="scroll-line" />
-              <span>От помощи — к помощи</span>
-              <ArrowDown size={16} />
-            </a>
+            <motion.div
+              className="lp-hero-arrow"
+              style={reduced ? undefined : { rotate: arrowRotate }}
+              aria-hidden="true"
+            >
+              <ArrowUpRight strokeWidth={1.4} />
+            </motion.div>
           </div>
-          <motion.div className="hero-art" style={reduced ? {} : { y }}>
-            <div className="photo-stage">
-              <div className="mascot-orbit" />
-              {artworkUnavailable ? (
-                <div className="photo-fallback">
-                  <Mark large />
-                  <span>Время объединяет</span>
-                </div>
-              ) : (
-                <img
-                  className="community-photo"
-                  src="/fwd-mascot.webp"
-                  alt="Fwd передаёт частицу времени маленькому другу"
-                  onError={() => setArtworkUnavailable(true)}
-                />
-              )}
+          <div className="lp-hero-lower">
+            <div className="lp-hero-copy">
+              <p>{copy.intro}</p>
+              <button
+                type="button"
+                className="button primary lp-cta"
+                onClick={start}
+              >
+                {copy.join}
+                <ArrowUpRight size={21} />
+              </button>
+              <a className="lp-scroll-cue" href="#how">
+                <span>
+                  <ArrowDown size={19} />
+                </span>
+                {copy.scroll}
+              </a>
             </div>
             <motion.div
-              className="time-object"
-              style={reduced ? {} : { rotate }}
+              className="lp-hero-art"
+              style={reduced ? undefined : { y: artY }}
             >
-              <Clock3 size={22} />
-              <span>+ время для тебя</span>
+              <img
+                src="/fwd-forward.webp"
+                alt={copy.mascotAlt}
+                width="1536"
+                height="1024"
+                fetchPriority="high"
+              />
             </motion.div>
-          </motion.div>
+          </div>
         </section>
-        <div className="category-ribbon" aria-label="Направления помощи">
-          {(config?.categories?.length
-            ? config.categories.map((x) => x.label)
-            : ["Обучение", "Творчество", "Цифровые навыки", "Языковая практика"]
-          ).map((label) => (
-            <span key={label}>
-              {label}
-              <span className="ribbon-star" aria-hidden="true">
-                ✳
+        {!!config?.categories.length && (
+          <div className="lp-categories">
+            {config.categories.map((category) => (
+              <span key={category.id}>
+                {category.label}
+                <Plus size={16} aria-hidden="true" />
               </span>
-            </span>
-          ))}
-        </div>
-        <section id="how" className="story-section">
-          <div className="story-title">
+            ))}
+          </div>
+        )}
+        <HourJourney />
+        <TimeCalculator />
+        <section className="lp-plan">
+          <div className="lp-plan-art">
+            <motion.img
+              src="/fwd-plan.webp"
+              alt={copy.planAlt}
+              width="1254"
+              height="1254"
+              loading="lazy"
+              initial={false}
+              whileInView={reduced ? {} : { rotate: [-6, 2, 0] }}
+              transition={{ duration: 1, ease }}
+              viewport={{ once: true, amount: 0.4 }}
+            />
+          </div>
+          <div className="lp-plan-copy">
             <h2>
-              Хорошее
+              {copy.planTitle[0]}
               <br />
-              возвращается.
-              <br />
-              <em>Через людей.</em>
+              <span>{copy.planTitle[1]}</span>
             </h2>
-            <p>
-              Заработанные часы можно потратить на помощь любого участника
-              сообщества.
-            </p>
-            <button className="text-button" onClick={start}>
-              Начать обмен
-              <ArrowUpRight size={18} />
+            <p>{copy.planBody}</p>
+            <button
+              type="button"
+              className="button primary lp-cta"
+              onClick={start}
+            >
+              {copy.planAction}
+              <ArrowUpRight size={20} />
             </button>
           </div>
-          <div className="story-steps" ref={stepsRef}>
-            {path.height > 0 && (
-              <div className="story-progress" aria-hidden="true" style={path}>
-                <motion.span
-                  className="story-progress-fill"
-                  style={{ scaleY: reduced ? 1 : storyProgress }}
-                />
-                {!reduced && (
-                  <motion.i
-                    className="story-grain"
-                    style={{ top: grainPosition }}
-                  />
-                )}
-              </div>
-            )}
-            {[
-              {
-                icon: HandHeart,
-                title: "Поделись своим навыком",
-                text: "Расскажи, чем можешь помочь. Согласуй задачу, время и стоимость в FH.",
-                word: "Помочь",
-              },
-              {
-                icon: Clock3,
-                title: "Заработай Forward Hours",
-                text: "После выполнения и подтверждения обеих сторон часы поступают в твой кошелёк.",
-                word: "Получить",
-              },
-              {
-                icon: Sparkles,
-                title: "Найди помощь для себя",
-                text: "Опиши свою цель. ИИ предложит подходящие услуги и путь к первому обмену.",
-                word: "Передать дальше",
-              },
-            ].map((step, i) => (
-              <motion.article
-                className="story-step"
-                key={step.title}
-                ref={(element) => {
-                  stepElements.current[i] = element;
-                }}
-                data-active={activeStep === i}
-                aria-current={activeStep === i ? "step" : undefined}
-                initial={reduced ? false : { opacity: 0.45, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-                viewport={{ once: true, amount: 0.5 }}
-              >
-                <span className="step-track">
-                  <step.icon size={25} />
-                </span>
-                <div>
-                  <span className="step-word">{step.word}</span>
-                  <h3>{step.title}</h3>
-                  <p>{step.text}</p>
-                </div>
-              </motion.article>
+        </section>
+        <section className="lp-trust" id="trust">
+          <div className="lp-trust-heading">
+            <Mascot pose="guide" />
+            <h2>{copy.trustTitle}</h2>
+          </div>
+          <div className="lp-rules">
+            {copy.safeguards.map((rule, index) => (
+              <details key={`${locale}-${index}`} open={index === 0}>
+                <summary>
+                  {rule.title}
+                  <ChevronDown size={22} />
+                </summary>
+                <p>{rule.body}</p>
+              </details>
             ))}
           </div>
         </section>
-        <section className="goal-section">
-          <div>
-            <Sparkles size={30} />
+        <section className="lp-closing">
+          <div className="lp-closing-title">
             <h2>
-              Начни с того,
+              {copy.closing[0]}
               <br />
-              что тебе нужно.
+              <span>{copy.closing[1]}</span>
             </h2>
-            <p>
-              План помощи учитывает твои навыки, доступные часы и предложения
-              сообщества.
-            </p>
+            <Mascot pose="celebrate" />
           </div>
-          <div className="goal-preview">
-            <div className="goal-input-preview">
-              <span>Какая помощь тебе нужна?</span>
-              <button aria-label="Составить план" onClick={start}>
-                <ArrowUpRight />
-              </button>
-            </div>
-            <div className="goal-explanation">
-              <div>
-                <span className="mini-orbit" />
-                <strong>Твоя цель</strong>
-              </div>
-              <div className="goal-divider" />
-              <div>
-                <HandHeart size={20} />
-                <strong>Твой вклад</strong>
-              </div>
-              <div className="goal-divider" />
-              <div>
-                <Check size={20} />
-                <strong>Нужная помощь</strong>
-              </div>
-            </div>
-            <button className="button light" onClick={start}>
-              Составить мой план
+          <div className="lp-closing-bottom">
+            <p>{copy.closingBody}</p>
+            <button type="button" className="lp-closing-button" onClick={start}>
+              {copy.join}
+              <ArrowRight size={25} />
             </button>
           </div>
         </section>
-        <section id="trust" className="trust-section">
-          <div className="trust-head">
-            <ShieldCheck size={34} />
-            <h2>
-              Доверие начинается
-              <br />с ясных договорённостей.
-            </h2>
-          </div>
-          <div className="trust-lines">
-            <article>
-              <h3>Цена известна заранее</h3>
-              <p>
-                Время, сложность и итоговая сумма — в понятном расчёте до
-                бронирования.
-              </p>
-            </article>
-            <article>
-              <h3>Часы под контролем</h3>
-              <p>
-                FH резервируются на время заказа. Перевод происходит после
-                подтверждения выполнения.
-              </p>
-            </article>
-            <article>
-              <h3>Спор можно разобрать</h3>
-              <p>
-                Условия и переписка сохраняются. Жалобы рассматривает модератор.
-              </p>
-            </article>
-          </div>
-        </section>
-        <section className="closing-section">
-          <Mark large />
-          <h2>
-            Ты кому-то нужен.
-            <br />
-            Кто-то нужен тебе.
-          </h2>
-          <button className="button primary large-button" onClick={start}>
-            Присоединиться
-            <ArrowUpRight size={20} />
-          </button>
-        </section>
       </main>
-      <footer className="landing-footer">
+      <footer className="lp-footer">
         <Brand
-          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          onClick={() =>
+            window.scrollTo({
+              top: 0,
+              behavior: reduced ? "instant" : "smooth",
+            })
+          }
         />
-        <p>Помощь, которая идёт дальше.</p>
-        <span>Для участников от 18 лет</span>
+        <p>{copy.footer}</p>
+        <span>{copy.adults}</span>
       </footer>
     </div>
   );

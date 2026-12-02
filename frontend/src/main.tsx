@@ -1,7 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import "@fontsource-variable/manrope";
 import "@fontsource-variable/onest";
+import "@fontsource-variable/bricolage-grotesque";
 import "./style.css";
 import App from "./App";
 

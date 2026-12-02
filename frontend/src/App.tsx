@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import {
+  ArrowUpRight,
   Compass,
   HandHeart,
   Home,
@@ -9,31 +10,26 @@ import {
   Plus,
   ShieldCheck,
   Sun,
-  UserRound,
   Wallet,
-  X,
 } from "lucide-react";
 import { api, post, fh, ApiError } from "./api";
 import type { Config, User } from "./api";
-import {
-  Brand,
-  ErrorNotice,
-  Field,
-  Loading,
-  Submit,
-  useSubmission,
-} from "./ui";
+import { Brand, ErrorNotice, LanguageSwitcher, Loading, Mark } from "./ui";
+import { getLocale, LocaleProvider, useLocale } from "./i18n";
+import { shellCopy } from "./locales/auth";
+import { uiCopy } from "./locales/ui";
 import Landing from "./Landing";
-import { Rules } from "./safety";
-import {
-  BookingsPage,
-  CommunityPage,
-  ExplorePage,
-  HomePage,
-  ModerationPage,
-  ProfilePage,
-  WalletPage,
-} from "./pages";
+const Auth = lazy(() => import("./Auth"));
+function lazyPage(name: keyof typeof import("./pages")) {
+  return lazy(async () => ({ default: (await import("./pages"))[name] }));
+}
+const HomePage = lazyPage("HomePage"),
+  ExplorePage = lazyPage("ExplorePage"),
+  BookingsPage = lazyPage("BookingsPage"),
+  WalletPage = lazyPage("WalletPage"),
+  CommunityPage = lazyPage("CommunityPage"),
+  ProfilePage = lazyPage("ProfilePage"),
+  ModerationPage = lazyPage("ModerationPage");
 
 type Route =
   | "home"
@@ -43,186 +39,114 @@ type Route =
   | "community"
   | "profile"
   | "moderation";
-const navItems: { id: Route; label: string; icon: typeof Home }[] = [
-  { id: "home", label: "Мой план", icon: Home },
-  { id: "explore", label: "Найти помощь", icon: Compass },
-  { id: "bookings", label: "Обмены", icon: HandHeart },
-  { id: "wallet", label: "Мои часы", icon: Wallet },
+const routes: Route[] = [
+  "home",
+  "explore",
+  "bookings",
+  "wallet",
+  "community",
+  "profile",
+  "moderation",
 ];
-
-function Auth({
-  close,
-  onSuccess,
-  initialRegister,
-}: {
-  close: () => void;
-  onSuccess: (user: User) => void;
-  initialRegister: boolean;
-}) {
-  const [register, setRegister] = useState(initialRegister);
-  const [rules, setRules] = useState(false);
-  const form = useSubmission();
-  return (
-    <main className="auth-page">
-      <div className="auth-art">
-        <Brand onClick={close} />
-        <div>
-          <h1>
-            Начинается
-            <br />с тебя.
-          </h1>
-          <p>
-            Твои навыки могут стать
-            <br />
-            чьей-то следующей возможностью.
-          </p>
-        </div>
-        <span>PAY IT FWD</span>
-      </div>
-      <section className="auth-panel">
-        <button
-          className="icon-button auth-close"
-          aria-label="Вернуться на главную"
-          onClick={close}
-        >
-          <X />
-        </button>
-        <div className="auth-form">
-          <h2>{register ? "Присоединиться" : "С возвращением"}</h2>
-          <p>
-            {register
-              ? "Создай профиль и расскажи, чем можешь помочь."
-              : "Войди, чтобы продолжить обмен."}
-          </p>
-          <form
-            onSubmit={form.submit(async (data) => {
-              const user = await post<User>(
-                `/auth/${register ? "register" : "login"}`,
-                Object.fromEntries([
-                  ...data.entries(),
-                  ...(register
-                    ? [["adult_confirmed", true] as [string, any]]
-                    : []),
-                ]),
-              );
-              onSuccess(user);
-            })}
-          >
-            {register && (
-              <Field label="Имя">
-                <input
-                  name="name"
-                  required
-                  minLength={2}
-                  maxLength={100}
-                  autoComplete="name"
-                />
-              </Field>
-            )}
-            {register && (
-              <button
-                type="button"
-                className="text-button rules-link"
-                onClick={() => setRules(true)}
-              >
-                Прочитать правила и условия обработки данных
-              </button>
-            )}
-            <Field label="Электронная почта">
-              <input name="email" type="email" required autoComplete="email" />
-            </Field>
-            <Field label="Пароль" hint={register ? "Не менее 10 символов" : ""}>
-              <input
-                name="password"
-                type="password"
-                required
-                minLength={register ? 10 : 1}
-                maxLength={128}
-                autoComplete={register ? "new-password" : "current-password"}
-              />
-            </Field>
-            {register && (
-              <label className="checkbox-label">
-                <input type="checkbox" required />
-                Мне исполнилось 18 лет. Я согласен соблюдать правила обмена и
-                уважать других участников.
-              </label>
-            )}
-            <ErrorNotice message={form.error} />
-            <Submit busy={form.busy}>
-              {register ? "Создать аккаунт" : "Войти"}
-            </Submit>
-          </form>
-          <button
-            className="auth-switch text-button"
-            onClick={() => setRegister(!register)}
-          >
-            {register
-              ? "Уже есть аккаунт? Войти"
-              : "Первый раз здесь? Присоединиться"}
-          </button>
-        </div>
-      </section>
-      {rules && <Rules close={() => setRules(false)} />}
-    </main>
-  );
+const navItems = [
+  { id: "home", short: "shortHome", icon: Home },
+  { id: "explore", short: "shortExplore", icon: Compass },
+  { id: "bookings", short: "shortBookings", icon: HandHeart },
+  { id: "wallet", short: "shortWallet", icon: Wallet },
+  { id: "community", short: "shortCommunity", icon: Plus },
+] as const;
+function routeFromHash() {
+  const value = location.hash.slice(2).split("?")[0] as Route;
+  return routes.includes(value) ? value : "home";
 }
 
-export default function App() {
+function AppSurface() {
+  const { locale } = useLocale(),
+    copy = shellCopy[locale],
+    ui = uiCopy[locale];
   const [user, setUser] = useState<User | null>(null),
     [checking, setChecking] = useState(true),
     [auth, setAuth] = useState<"login" | "register" | null>(null),
-    [config, setConfig] = useState<Config | null>(null);
-  const [route, setRoute] = useState<Route>(
-    (location.hash.slice(2).split("?")[0] || "home") as Route,
-  );
+    [config, setConfig] = useState<Config | null>(null),
+    [route, setRoute] = useState<Route>(routeFromHash),
+    [networkError, setNetworkError] = useState("");
   const [dark, setDark] = useState(() =>
     localStorage.getItem("theme")
       ? localStorage.getItem("theme") === "dark"
       : matchMedia("(prefers-color-scheme: dark)").matches,
   );
-  const [networkError, setNetworkError] = useState("");
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     localStorage.setItem("theme", dark ? "dark" : "light");
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", dark ? "#121212" : "#f7f7f5");
   }, [dark]);
+  useEffect(() => {
+    document.title = uiCopy[locale].documentTitle;
+    document
+      .querySelector('meta[name="description"]')
+      ?.setAttribute("content", uiCopy[locale].documentDescription);
+  }, [locale]);
   async function refreshUser() {
     try {
       setUser(await api<User>("/auth/me"));
+      setNetworkError("");
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) setUser(null);
       else
         setNetworkError(
           error instanceof Error
             ? error.message
-            : "Не удалось обновить данные аккаунта",
+            : shellCopy[getLocale()].accountError,
         );
     }
   }
   useEffect(() => {
-    void api<Config>("/config")
-      .then(setConfig)
-      .catch(() =>
-        setNetworkError(
-          "Сервер временно недоступен. Обновите страницу после восстановления подключения.",
-        ),
-      );
     void refreshUser().finally(() => setChecking(false));
-    const listener = () =>
-      setRoute((location.hash.slice(2).split("?")[0] || "home") as Route);
+    const listener = () => setRoute(routeFromHash());
     window.addEventListener("hashchange", listener);
     return () => window.removeEventListener("hashchange", listener);
   }, []);
-  function navigate(value: Route) {
+  useEffect(() => {
+    let current = true;
+    void api<Config>("/config")
+      .then((value) => {
+        if (current) {
+          setConfig(value);
+          setNetworkError("");
+        }
+      })
+      .catch(() => {
+        if (current) setNetworkError(shellCopy[getLocale()].offline);
+      });
+    return () => {
+      current = false;
+    };
+  }, [locale]);
+  function navigate(value: string) {
     location.hash = `/${value}`;
     setRoute(value.split("?")[0] as Route);
     window.scrollTo({ top: 0, behavior: "instant" });
   }
+  async function logout() {
+    try {
+      await post("/auth/logout");
+      setUser(null);
+      setAuth(null);
+      location.hash = "";
+    } catch (error) {
+      setNetworkError(
+        error instanceof Error ? error.message : copy.logoutError,
+      );
+    }
+  }
   const toggle = (
     <button
+      type="button"
       className="icon-button theme-toggle"
       onClick={() => setDark(!dark)}
-      aria-label={dark ? "Включить светлую тему" : "Включить тёмную тему"}
+      aria-label={dark ? ui.light : ui.dark}
     >
       {dark ? <Sun size={20} /> : <Moon size={20} />}
     </button>
@@ -237,15 +161,24 @@ export default function App() {
         </div>
       ) : !user ? (
         auth ? (
-          <Auth
-            initialRegister={auth === "register"}
-            close={() => setAuth(null)}
-            onSuccess={(value) => {
-              setUser(value);
-              setAuth(null);
-              navigate("home");
-            }}
-          />
+          <Suspense
+            fallback={
+              <div className="boot">
+                <Loading />
+              </div>
+            }
+          >
+            <Auth
+              initialRegister={auth === "register"}
+              close={() => setAuth(null)}
+              themeToggle={toggle}
+              onSuccess={(value) => {
+                setUser(value);
+                setAuth(null);
+                navigate("home");
+              }}
+            />
+          </Suspense>
         ) : (
           <>
             <Landing
@@ -263,162 +196,160 @@ export default function App() {
         )
       ) : (
         <div className="app-shell">
-          <aside className="sidebar">
-            <Brand onClick={() => navigate("home")} />
-            <nav aria-label="Основная навигация">
+          <a className="skip-link" href="#main-content">
+            {ui.skip}
+          </a>
+          <aside className="desktop-rail">
+            <Brand compact onClick={() => navigate("home")} />
+            <nav aria-label={copy.navigation}>
               {navItems.map((item) => (
                 <button
-                  className={route === item.id ? "nav-item active" : "nav-item"}
-                  onClick={() => navigate(item.id)}
+                  type="button"
                   key={item.id}
+                  className={`rail-link ${route === item.id ? "active" : ""}`}
+                  aria-current={route === item.id ? "page" : undefined}
+                  title={copy[item.id]}
+                  onClick={() => navigate(item.id)}
                 >
-                  <item.icon size={21} />
-                  <span>{item.label}</span>
                   {route === item.id && (
                     <motion.span
-                      layoutId="nav-indicator"
-                      className="nav-indicator"
+                      className="rail-active"
+                      layoutId="rail-active"
+                      transition={{
+                        type: "spring",
+                        stiffness: 350,
+                        damping: 32,
+                      }}
                     />
                   )}
+                  <item.icon size={23} />
+                  <span>{copy[item.short]}</span>
                 </button>
               ))}
             </nav>
-            <div className="sidebar-community">
-              <span className="small-label">Сообщество</span>
-              <button
-                className={`nav-item ${route === "community" ? "active" : ""}`}
-                onClick={() => navigate("community")}
-              >
-                <Plus size={21} />
-                <span>Первый заработок</span>
-              </button>
+            <div className="rail-bottom">
               {["founder", "moderator"].includes(user.role) && (
                 <button
-                  className={`nav-item ${route === "moderation" ? "active" : ""}`}
+                  type="button"
+                  className={`rail-link ${route === "moderation" ? "active" : ""}`}
+                  title={copy.moderation}
+                  aria-label={copy.moderation}
                   onClick={() => navigate("moderation")}
                 >
-                  <ShieldCheck size={21} />
-                  <span>Модерация</span>
+                  <ShieldCheck size={23} />
                 </button>
               )}
-            </div>
-            <div className="sidebar-bottom">
               <button
-                className="profile-link"
+                type="button"
+                className={`rail-account ${route === "profile" ? "active" : ""}`}
+                aria-label={copy.profile}
                 onClick={() => navigate("profile")}
               >
                 <span className="avatar">{user.name.slice(0, 1)}</span>
-                <span>
-                  <strong>{user.name}</strong>
-                  <small>Мой профиль</small>
-                </span>
               </button>
-              <div>
-                {toggle}
-                <button
-                  className="icon-button"
-                  aria-label="Выйти"
-                  onClick={async () => {
-                    try {
-                      await post("/auth/logout");
-                      setUser(null);
-                      location.hash = "";
-                    } catch (error) {
-                      setNetworkError(
-                        error instanceof Error
-                          ? error.message
-                          : "Не удалось выйти",
-                      );
-                    }
-                  }}
-                >
-                  <LogOut size={19} />
-                </button>
-              </div>
+              <button
+                type="button"
+                className="icon-button"
+                aria-label={copy.logout}
+                onClick={logout}
+              >
+                <LogOut size={19} />
+              </button>
             </div>
           </aside>
           <div className="app-main">
             <header className="app-topbar">
-              <div className="mobile-brand">
-                <Brand compact onClick={() => navigate("home")} />
+              <div className="app-location">
+                <div className="mobile-brand">
+                  <Brand compact onClick={() => navigate("home")} />
+                </div>
+                <span>{config?.community_name || "PAY IT FWD"}</span>
+                <i>/</i>
+                <strong>{copy[route]}</strong>
               </div>
-              <span className="community-label">
-                {config?.community_name || "PAY IT FWD"}
-              </span>
               <div className="topbar-actions">
+                <LanguageSwitcher />
+                {toggle}
                 <button
-                  className="balance-chip"
+                  type="button"
+                  className="header-timepass"
                   onClick={() => navigate("wallet")}
+                  aria-label={`${copy.yourHours}: ${fh(user.available_fh)} FH`}
                 >
-                  <span>{fh(user.available_fh)}</span> FH
+                  <Mark />
+                  <span>
+                    <small>{copy.timePass}</small>
+                    <strong>
+                      {fh(user.available_fh)} <em>FH</em>
+                    </strong>
+                  </span>
+                  <ArrowUpRight size={16} />
                 </button>
-                <span className="mobile-theme">{toggle}</span>
                 <button
-                  className="icon-button"
-                  aria-label="Мой профиль"
+                  type="button"
+                  className="mobile-account"
+                  aria-label={copy.profile}
                   onClick={() => navigate("profile")}
                 >
-                  <UserRound size={20} />
+                  <span className="avatar">{user.name.slice(0, 1)}</span>
                 </button>
               </div>
             </header>
             <ErrorNotice message={networkError} />
             {user.suspended && (
-              <div className="notice error">
-                Новые обмены приостановлены модератором. Действующие
-                договорённости и доказательства остаются доступны.
-              </div>
+              <div className="notice error">{copy.restricted}</div>
             )}
-            <AnimatePresence mode="wait">
+            <AnimatePresence mode="wait" initial={false}>
               <motion.main
-                className="page-content"
+                id="main-content"
+                className={`page-content page-${route}`}
                 key={route}
-                initial={{ opacity: 0.5, y: 7 }}
+                initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.18 }}
+                exit={{ opacity: 0, y: -5 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               >
-                {route === "home" && <HomePage {...shared} />}
-                {route === "explore" && <ExplorePage {...shared} />}
-                {route === "bookings" && <BookingsPage {...shared} />}
-                {route === "wallet" && <WalletPage {...shared} />}
-                {route === "community" && <CommunityPage {...shared} />}
-                {route === "profile" && <ProfilePage {...shared} />}
-                {route === "moderation" && <ModerationPage {...shared} />}
-                {![
-                  "home",
-                  "explore",
-                  "bookings",
-                  "wallet",
-                  "community",
-                  "profile",
-                  "moderation",
-                ].includes(route) && <HomePage {...shared} />}
+                <Suspense fallback={<Loading />}>
+                  {route === "home" && <HomePage {...shared} />}
+                  {route === "explore" && <ExplorePage {...shared} />}
+                  {route === "bookings" && <BookingsPage {...shared} />}
+                  {route === "wallet" && <WalletPage {...shared} />}
+                  {route === "community" && <CommunityPage {...shared} />}
+                  {route === "profile" && <ProfilePage {...shared} />}
+                  {route === "moderation" && <ModerationPage {...shared} />}
+                </Suspense>
               </motion.main>
             </AnimatePresence>
           </div>
-          <nav className="bottom-nav" aria-label="Мобильная навигация">
+          <nav className="bottom-nav" aria-label={copy.mobileNavigation}>
             {navItems.map((item) => (
               <button
+                type="button"
                 key={item.id}
                 className={route === item.id ? "active" : ""}
+                aria-current={route === item.id ? "page" : undefined}
                 onClick={() => navigate(item.id)}
               >
-                <item.icon size={21} />
-                <span>
-                  {item.id === "home"
-                    ? "План"
-                    : item.id === "explore"
-                      ? "Помощь"
-                      : item.id === "wallet"
-                        ? "Часы"
-                        : item.label}
-                </span>
+                {route === item.id && (
+                  <motion.span
+                    className="bottom-active"
+                    layoutId="bottom-active"
+                  />
+                )}
+                <item.icon size={22} />
+                <span>{copy[item.short]}</span>
               </button>
             ))}
           </nav>
         </div>
       )}
     </MotionConfig>
+  );
+}
+export default function App() {
+  return (
+    <LocaleProvider>
+      <AppSurface />
+    </LocaleProvider>
   );
 }

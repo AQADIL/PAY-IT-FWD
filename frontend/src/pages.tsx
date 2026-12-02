@@ -1,3 +1,5 @@
+import { useLocale } from "./i18n";
+import { p } from "./locales/pages";
 import { useEffect, useRef, useState } from "react";
 import {
   BlockParticipant,
@@ -33,6 +35,7 @@ import {
   ErrorNotice,
   Field,
   Loading,
+  Mascot,
   Modal,
   PageHeading,
   Submit,
@@ -40,7 +43,6 @@ import {
   useResource,
   useSubmission,
 } from "./ui";
-
 type PageProps = {
   user: User;
   config: Config | null;
@@ -54,6 +56,7 @@ const categoryIcon = (category: string) =>
       ? "tech"
       : "care";
 function Status({ value }: { value: string }) {
+  useLocale();
   return (
     <span className={`status status-${value}`}>
       {statusName[value] || value}
@@ -61,27 +64,32 @@ function Status({ value }: { value: string }) {
   );
 }
 function ScoreFields() {
+  useLocale();
   return (
     <div className="form-grid three">
       {[
         {
           name: "skill",
-          label: "Навык",
+          label: p("skill"),
           options: [
-            "Базовые действия",
-            "Знакомые инструменты",
-            "Продвинутая техника",
+            p("basicActions"),
+            p("familiarTools"),
+            p("advancedTechnique"),
           ],
         },
         {
           name: "mental",
-          label: "Умственная нагрузка",
-          options: ["Обычные шаги", "Выбор и проверки", "Сложный анализ"],
+          label: p("mentalEffort"),
+          options: [
+            p("routineSteps"),
+            p("decisionsAndChecks"),
+            p("complexAnalysis"),
+          ],
         },
         {
           name: "physical",
-          label: "Физическая нагрузка",
-          options: ["Лёгкая", "Умеренная", "Длительная"],
+          label: p("physicalEffort"),
+          options: [p("light"), p("moderate"), p("sustained")],
         },
       ].map((field) => (
         <Field key={field.name} label={field.label}>
@@ -98,36 +106,46 @@ function ScoreFields() {
   );
 }
 function EmptyOffers({ onCreate }: { onCreate: () => void }) {
+  useLocale();
   return (
     <Empty
       icon={<HandHeart size={34} />}
-      title="Помощь начинается с тебя"
+      title={p("makeTheFirstOffer")}
       action={
         <button className="button primary" onClick={onCreate}>
           <Plus size={18} />
-          Предложить помощь
+          {p("offerHelp")}
         </button>
       }
     >
-      В сообществе пока нет подходящих предложений. Добавь свой навык — его
-      может искать другой человек.
+      {p("noMatchingOffersYetShareASkill")}
     </Empty>
   );
 }
-
 export function HomePage({ user, navigate }: PageProps) {
+  useLocale();
   const [plan, setPlan] = useState<any>(null);
   const submission = useSubmission();
   const history = useResource<any[]>("/agent/plans", []);
   return (
     <>
-      <PageHeading title={`${user.name.split(" ")[0]}, что тебе нужно?`}>
-        Начни с цели. Мы найдём, чем сообщество может помочь.
+      <PageHeading title={p("greeting", { name: user.name.split(" ")[0] })}>
+        {p("tellUsYourGoalFindThePeople")}
       </PageHeading>
       <div className="home-layout">
         <section className="planner-panel">
-          <div className="planner-symbol">
-            <Sparkles size={28} />
+          <div className="planner-guide">
+            <img
+              className="planner-illustration"
+              src="/fwd-plan.webp"
+              width="160"
+              height="107"
+              alt=""
+            />
+            <div>
+              <strong>{p("plannerGuide")}</strong>
+              <p>{p("whatDoYouNeedHelpWith")}</p>
+            </div>
           </div>
           <form
             onSubmit={submission.submit(async (data) => {
@@ -141,7 +159,7 @@ export function HomePage({ user, navigate }: PageProps) {
             })}
           >
             <label className="sr-only" htmlFor="goal">
-              Какая помощь тебе нужна?
+              {p("whatDoYouNeedHelpWith")}
             </label>
             <textarea
               id="goal"
@@ -149,7 +167,7 @@ export function HomePage({ user, navigate }: PageProps) {
               required
               minLength={8}
               maxLength={2000}
-              placeholder="Например, подготовиться к собеседованию на английском"
+              placeholder={p("forExamplePrepareForAnInterviewIn")}
               rows={3}
             />
             <div className="planner-footer">
@@ -159,11 +177,11 @@ export function HomePage({ user, navigate }: PageProps) {
                   name="deadline"
                   type="date"
                   min={new Date().toISOString().slice(0, 10)}
-                  aria-label="Желаемый срок"
+                  aria-label={p("byWhen")}
                 />
               </label>
               <button className="button primary" disabled={submission.busy}>
-                {submission.busy ? "Ищем варианты" : "Составить план"}
+                {submission.busy ? p("findingAWay") : p("makeAPlan")}
                 <Sparkles size={17} />
               </button>
             </div>
@@ -172,14 +190,14 @@ export function HomePage({ user, navigate }: PageProps) {
           {submission.busy && (
             <div className="agent-progress" role="status">
               <span />
-              <p>Проверяем предложения, задания и доступные часы.</p>
+              <p>{p("weCheckRealOffersTasksAndYour")}</p>
             </div>
           )}
         </section>
         <aside className="balance-summary">
           <div className="balance-heading">
             <Clock3 size={21} />
-            <span>Можно использовать</span>
+            <span>{p("readyToUse")}</span>
           </div>
           <div className="balance-number">
             {fh(user.available_fh)}
@@ -187,8 +205,8 @@ export function HomePage({ user, navigate }: PageProps) {
           </div>
           <p>
             {Number(user.available_fh) > 0
-              ? "На помощь, которая нужна тебе."
-              : "Первые часы можно заработать на заданиях сообщества."}
+              ? p("forTheHelpYouNeed")
+              : p("earnYourFirstHoursByCompletingA")}
           </p>
           <button
             className="text-button"
@@ -197,30 +215,30 @@ export function HomePage({ user, navigate }: PageProps) {
             }
           >
             {Number(user.available_fh) > 0
-              ? "Найти помощь"
-              : "Заработать первые FH"}
+              ? p("findHelp")
+              : p("earnYourFirstFh")}
             <ArrowUpRight size={18} />
           </button>
         </aside>
       </div>
       {plan && <PlanResult plan={plan} navigate={navigate} />}
       <div className="section-heading">
-        <h2>Твой следующий шаг</h2>
+        <h2>{p("yourNextMove")}</h2>
       </div>
       <div className="next-actions">
         <button onClick={() => navigate("explore")}>
           <Compass />
           <span>
-            <strong>Найти помощь</strong>
-            <small>Посмотреть предложения сообщества</small>
+            <strong>{p("findHelp")}</strong>
+            <small>{p("exploreTheCommunitysOffers")}</small>
           </span>
           <ChevronRight />
         </button>
         <button onClick={() => navigate("profile")}>
           <HandHeart />
           <span>
-            <strong>Рассказать о навыках</strong>
-            <small>Помочь агенту подобрать подходящее задание</small>
+            <strong>{p("addYourSkills")}</strong>
+            <small>{p("helpYourPlannerFindASuitableTask")}</small>
           </span>
           <ChevronRight />
         </button>
@@ -228,7 +246,7 @@ export function HomePage({ user, navigate }: PageProps) {
       {history.data.length > 0 && (
         <section className="plan-history">
           <div className="section-heading">
-            <h2>Сохранённые планы</h2>
+            <h2>{p("savedPlans")}</h2>
             <History size={20} />
           </div>
           {history.data.map((item: any) => (
@@ -237,7 +255,7 @@ export function HomePage({ user, navigate }: PageProps) {
               key={item.id}
               onClick={() => setPlan(item.result || item.plan || item)}
             >
-              <span>{item.goal || item.summary || "План помощи"}</span>
+              <span>{item.goal || item.summary || p("yourHelpPlan")}</span>
               <ChevronRight size={18} />
             </button>
           ))}
@@ -253,10 +271,11 @@ function PlanResult({
   plan: any;
   navigate: PageProps["navigate"];
 }) {
+  useLocale();
   return (
     <section className="plan-result">
       <div className="section-heading">
-        <h2>Путь к твоей цели</h2>
+        <h2>{p("aWayToYourGoal")}</h2>
         <Sparkles size={22} />
       </div>
       <p className="plan-summary">{plan.summary}</p>
@@ -287,7 +306,8 @@ function PlanResult({
                     )
                   }
                 >
-                  Посмотреть {step.offer_id ? "услугу" : "задание"}
+                  {p("view") + " "}
+                  {step.offer_id ? p("offer") : p("task")}
                   <ArrowUpRight size={16} />
                 </button>
               )}
@@ -304,7 +324,7 @@ function PlanResult({
       )}
       {plan.trace?.length > 0 && (
         <details className="agent-trace">
-          <summary>На чём основан план</summary>
+          <summary>{p("whatThisPlanIsBasedOn")}</summary>
           {plan.trace.map((entry: any, index: number) => (
             <p key={index}>
               <Check size={15} />
@@ -316,8 +336,8 @@ function PlanResult({
     </section>
   );
 }
-
 export function ExplorePage({ user, config, refreshUser }: PageProps) {
+  useLocale();
   const [search, setSearch] = useState(""),
     [category, setCategory] = useState(""),
     [create, setCreate] = useState(false),
@@ -340,15 +360,15 @@ export function ExplorePage({ user, config, refreshUser }: PageProps) {
   return (
     <>
       <PageHeading
-        title="Люди, которые помогут"
+        title={p("goodPeopleUsefulSkills")}
         action={
           <button className="button primary" onClick={() => setCreate(true)}>
             <Plus size={18} />
-            Предложить помощь
+            {p("offerHelp")}
           </button>
         }
       >
-        Найди нужный навык и согласуй обмен.
+        {p("findASkillYouNeedArrangeAn")}
       </PageHeading>
       <div className="explore-toolbar">
         <label className="search-field">
@@ -356,8 +376,8 @@ export function ExplorePage({ user, config, refreshUser }: PageProps) {
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Какую помощь ищешь?"
-            aria-label="Поиск услуг"
+            placeholder={p("whatHelpAreYouLookingFor")}
+            aria-label={p("searchOffers")}
           />
         </label>
         <div className="category-tabs">
@@ -365,7 +385,7 @@ export function ExplorePage({ user, config, refreshUser }: PageProps) {
             className={!category ? "selected" : ""}
             onClick={() => setCategory("")}
           >
-            Все
+            {p("all")}
           </button>
           {config?.categories.map((item) => (
             <button
@@ -395,8 +415,8 @@ export function ExplorePage({ user, config, refreshUser }: PageProps) {
                 <span className="offer-letter">{offer.title.slice(0, 1)}</span>
                 <span className="offer-mode">
                   {offer.mode === "online"
-                    ? "Онлайн"
-                    : offer.city || "Личная встреча"}
+                    ? p("online")
+                    : offer.city || p("inPerson")}
                 </span>
               </div>
               <div className="offer-body">
@@ -418,7 +438,8 @@ export function ExplorePage({ user, config, refreshUser }: PageProps) {
                   </strong>
                   <span>
                     <Clock3 size={14} />
-                    {offer.minutes} мин
+                    {offer.minutes}
+                    {" " + p("min")}
                   </span>
                   <ArrowUpRight size={18} />
                 </div>
@@ -448,7 +469,6 @@ export function ExplorePage({ user, config, refreshUser }: PageProps) {
     </>
   );
 }
-
 function OfferForm({
   user,
   config,
@@ -460,16 +480,26 @@ function OfferForm({
   close: () => void;
   saved: () => void;
 }) {
+  useLocale();
   const submission = useSubmission();
   const quoteAgent = useSubmission();
+  const [step, setStep] = useState(0);
   const [proposal, setProposal] = useState<any>(null);
+  const [quote, setQuote] = useState<any>(null);
+  const [quoteError, setQuoteError] = useState("");
+  const [quoteBusy, setQuoteBusy] = useState(false);
+  const [meetingMode, setMeetingMode] = useState("online");
+  const [offerTitle, setOfferTitle] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
   const previewSequence = useRef(0);
-  const [quote, setQuote] = useState<any>(null),
-    [quoteError, setQuoteError] = useState("");
+  const headings = [p("wizardOne"), p("wizardTwo"), p("wizardThree")];
+  const hints = [p("wizardOneHint"), p("wizardTwoHint"), p("wizardThreeHint")];
+
   async function preview(form: HTMLFormElement) {
     const sequence = ++previewSequence.current;
     const data = new FormData(form);
+    setQuoteBusy(true);
+    setQuote(null);
     try {
       const result = await post("/quotes/preview", {
         minutes: Number(data.get("minutes")),
@@ -477,199 +507,376 @@ function OfferForm({
         mental: Number(data.get("mental")),
         physical: Number(data.get("physical")),
       });
-      if (sequence !== previewSequence.current) return;
-      setQuote(result);
-      setQuoteError("");
+      if (sequence === previewSequence.current) {
+        setQuote(result);
+        setQuoteError("");
+      }
     } catch (reason) {
-      setQuoteError(
-        reason instanceof Error ? reason.message : "Не удалось рассчитать цену",
-      );
+      if (sequence === previewSequence.current)
+        setQuoteError(
+          reason instanceof Error
+            ? reason.message
+            : p("couldNotCalculateThePriceTryAgain"),
+        );
+    } finally {
+      if (sequence === previewSequence.current) setQuoteBusy(false);
     }
   }
+
   useEffect(() => {
     if (formRef.current) void preview(formRef.current);
+    return () => {
+      previewSequence.current++;
+    };
   }, []);
+  useEffect(() => {
+    const field = formRef.current?.querySelector<HTMLElement>(
+      `[data-step="${step}"] input, [data-step="${step}"] select`,
+    );
+    field?.focus({ preventScroll: true });
+  }, [step]);
+
+  function validateStep(index: number) {
+    const fields = formRef.current?.querySelectorAll<
+      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+    >(
+      `[data-step="${index}"] input, [data-step="${index}"] select, [data-step="${index}"] textarea`,
+    );
+    for (const field of fields || []) {
+      if (!field.checkValidity()) {
+        if (index !== step) {
+          setStep(index);
+          requestAnimationFrame(() => field.reportValidity());
+        } else field.reportValidity();
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function advance() {
+    if (!validateStep(step)) return;
+    if (step === 1 && (!quote || quoteBusy)) {
+      setQuoteError(p("quoteRequired"));
+      return;
+    }
+    setStep((current) => Math.min(current + 1, 2));
+  }
+
   return (
-    <Modal title="Чем ты можешь помочь?" close={close}>
-      <form
-        ref={formRef}
-        onSubmit={submission.submit(async (data) => {
-          const body = Object.fromEntries(data.entries());
-          await post("/offers", {
-            ...body,
-            minutes: Number(body.minutes),
-            skill: Number(body.skill),
-            mental: Number(body.mental),
-            physical: Number(body.physical),
-            founder_backed: body.founder_backed === "on",
-          });
-          saved();
-          submission.setSuccess(
-            "Предложение отправлено на проверку. После одобрения оно появится в сообществе.",
-          );
-        })}
-        onChange={(event) => {
-          const name = (event.target as unknown as HTMLInputElement).name;
-          if (["minutes", "skill", "mental", "physical"].includes(name))
-            void preview(event.currentTarget);
-        }}
-      >
-        <Field label="Название услуги">
-          <input
-            name="title"
-            required
-            minLength={5}
-            maxLength={140}
-            placeholder="Например, разберём твоё резюме"
-          />
-        </Field>
-        <Field label="Что получит человек">
-          <textarea
-            name="description"
-            required
-            minLength={20}
-            maxLength={3000}
-            rows={4}
-            placeholder="Опиши результат, что входит в помощь и что понадобится заранее."
-          />
-        </Field>
-        <div className="form-grid">
-          <Field label="Направление">
-            <select name="category" required defaultValue="">
-              <option value="" disabled>
-                Выбрать
-              </option>
-              {config?.categories.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Продолжительность, минут">
-            <input
-              name="minutes"
-              type="number"
-              min={15}
-              max={480}
-              step={15}
-              defaultValue={60}
-              required
-            />
-          </Field>
+    <Modal title={p("whatCanYouHelpWith")} close={close}>
+      {submission.success ? (
+        <div className="wizard-complete">
+          <Mascot pose="celebrate" />
+          <h3>{p("wizardDone")}</h3>
+          <Success>{submission.success}</Success>
+          <button className="button primary" onClick={close}>
+            {p("wizardClose")}
+            <ArrowUpRight size={18} />
+          </button>
         </div>
-        <ScoreFields />
-        <button
-          type="button"
-          className="text-button"
-          disabled={quoteAgent.busy}
-          onClick={() =>
-            quoteAgent.run(async () => {
-              if (!formRef.current) return;
-              const data = new FormData(formRef.current);
-              setProposal(
-                await post("/agent/quote", {
-                  description: data.get("description"),
-                  minutes: Number(data.get("minutes")),
-                }),
-              );
-            })
-          }
+      ) : (
+        <form
+          className="offer-wizard"
+          ref={formRef}
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (step < 2) {
+              advance();
+              return;
+            }
+            if (![0, 1, 2].every(validateStep) || !formRef.current) return;
+            if (!quote || quoteBusy) {
+              setStep(1);
+              setQuoteError(p("quoteRequired"));
+              return;
+            }
+            const body = Object.fromEntries(
+              new FormData(formRef.current).entries(),
+            );
+            void submission.run(async () => {
+              await post("/offers", {
+                ...body,
+                minutes: Number(body.minutes),
+                skill: Number(body.skill),
+                mental: Number(body.mental),
+                physical: Number(body.physical),
+                founder_backed: body.founder_backed === "on",
+              });
+              saved();
+              submission.setSuccess(p("yourOfferIsUnderReviewItWill"));
+            });
+          }}
+          onChange={(event) => {
+            const field = event.target as unknown as HTMLInputElement;
+            if (["minutes", "skill", "mental", "physical"].includes(field.name))
+              void preview(event.currentTarget);
+            if (["minutes", "description"].includes(field.name))
+              setProposal(null);
+            if (field.name === "title") setOfferTitle(field.value);
+          }}
         >
-          <Sparkles size={15} />
-          {quoteAgent.busy ? "Разбираем задачу" : "Помочь оценить нагрузку"}
-        </button>
-        <ErrorNotice message={quoteAgent.error} />
-        {proposal && (
-          <div className="quote-proposal">
-            <p>
-              Предложение ИИ: навык {proposal.skill}, умственная нагрузка{" "}
-              {proposal.mental}, физическая {proposal.physical}.
-            </p>
-            {proposal.reasons?.map((reason: string, index: number) => (
-              <p key={index}>{reason}</p>
+          <div
+            className="wizard-steps"
+            aria-label={p("wizardProgress", { step: step + 1 })}
+          >
+            {[0, 1, 2].map((index) => (
+              <span
+                key={index}
+                className={index <= step ? "active" : ""}
+                aria-current={index === step ? "step" : undefined}
+              >
+                {index < step ? <Check size={15} /> : index + 1}
+              </span>
             ))}
-            {proposal.clarification && <p>{proposal.clarification}</p>}
+            <small className="wizard-progress" aria-live="polite">
+              {p("wizardProgress", { step: step + 1 })}
+            </small>
+          </div>
+          <div className="wizard-intro">
+            <div>
+              <h3>{headings[step]}</h3>
+              <p>{hints[step]}</p>
+            </div>
+            <div className="wizard-mascot">
+              <Mascot
+                pose={step === 0 ? "wave" : step === 1 ? "read" : "guide"}
+              />
+            </div>
+          </div>
+          <fieldset
+            className="wizard-stage"
+            data-step="0"
+            hidden={step !== 0}
+            aria-label={headings[0]}
+          >
+            <Field label={p("nameYourOffer")}>
+              <input
+                name="title"
+                required
+                minLength={5}
+                maxLength={140}
+                placeholder={p("forExampleReviewYourCvTogether")}
+              />
+            </Field>
+            <Field label={p("whatWillTheyLeaveWith")}>
+              <textarea
+                name="description"
+                required
+                minLength={20}
+                maxLength={3000}
+                rows={4}
+                placeholder={p("describeTheResultWhatIsIncludedAnd")}
+              />
+            </Field>
+            <Field label={p("category")}>
+              <select name="category" required defaultValue="">
+                <option value="" disabled>
+                  {p("chooseOne")}
+                </option>
+                {config?.categories.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </fieldset>
+          <fieldset
+            className="wizard-stage"
+            data-step="1"
+            hidden={step !== 1}
+            aria-label={headings[1]}
+          >
+            <Field label={p("durationInMinutes")}>
+              <input
+                name="minutes"
+                type="number"
+                min={15}
+                max={480}
+                step={15}
+                defaultValue={60}
+                required
+              />
+            </Field>
+            <ScoreFields />
             <button
               type="button"
-              className="text-button"
-              onClick={() => {
-                if (!formRef.current) return;
-                for (const name of ["skill", "mental", "physical"]) {
-                  const input = formRef.current.elements.namedItem(
-                    name,
-                  ) as HTMLSelectElement;
-                  input.value = String(proposal[name]);
-                }
-                void preview(formRef.current);
-              }}
+              className="button outline"
+              disabled={quoteAgent.busy}
+              onClick={() =>
+                quoteAgent.run(async () => {
+                  if (!formRef.current) return;
+                  const data = new FormData(formRef.current);
+                  const result = await post("/agent/quote", {
+                    description: data.get("description"),
+                    minutes: Number(data.get("minutes")),
+                  });
+                  if (!formRef.current) return;
+                  const current = new FormData(formRef.current);
+                  if (
+                    current.get("description") === data.get("description") &&
+                    current.get("minutes") === data.get("minutes")
+                  )
+                    setProposal(result);
+                })
+              }
             >
-              Применить предложенные оценки
+              <Sparkles size={16} />
+              {quoteAgent.busy
+                ? p("readingYourTask")
+                : p("helpMeEstimateTheEffort")}
             </button>
-          </div>
-        )}
-        <p className="field-hint">
-          Оценки относятся к этой задаче. Модератор проверит расчёт перед
-          публикацией.
-        </p>
-        <div className="form-grid">
-          <Field label="Формат">
-            <select name="mode">
-              <option value="online">Онлайн</option>
-              <option value="public">В общественном месте</option>
-            </select>
-          </Field>
-          <Field label="Город">
-            <input name="city" maxLength={100} />
-          </Field>
-        </div>
-        <Field label="Когда удобно">
-          <input
-            name="availability"
-            required
-            maxLength={500}
-            placeholder="Дни и время, часовой пояс"
-          />
-        </Field>
-        <Field
-          label="Пример работы"
-          hint="Ссылка поможет модератору проверить заявленный навык."
-        >
-          <input
-            name="evidence_url"
-            type="url"
-            maxLength={2000}
-            placeholder="Ссылка на пример или портфолио"
-          />
-        </Field>
-        {user.role === "founder" && (
-          <label className="checkbox-label">
-            <input name="founder_backed" type="checkbox" />
-            Передать один сеанс в обеспечение фонда. Заработанные за него FH
-            погасят обязательства сообщества.
-          </label>
-        )}
-        {quote && (
-          <div className="quote-receipt">
-            <div>
-              <span>Стоимость помощи</span>
-              <strong>{fh(quote.price_fh)} FH</strong>
-            </div>
-            <p>
-              {fh(quote.rate_fh)} FH за час · правило {quote.rule_version}
+            <ErrorNotice message={quoteAgent.error} />
+            {proposal && (
+              <div className="quote-proposal">
+                <p>
+                  {p("aiSuggestionSkill")} {proposal.skill}
+                  {p("mentalEffort2")} {proposal.mental}
+                  {p("physicalEffort2")} {proposal.physical}.
+                </p>
+                {proposal.reasons?.map((reason: string, index: number) => (
+                  <p key={index}>{reason}</p>
+                ))}
+                {proposal.clarification && <p>{proposal.clarification}</p>}
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() => {
+                    if (!formRef.current) return;
+                    for (const name of ["skill", "mental", "physical"]) {
+                      const input = formRef.current.elements.namedItem(
+                        name,
+                      ) as HTMLSelectElement;
+                      input.value = String(proposal[name]);
+                    }
+                    void preview(formRef.current);
+                  }}
+                >
+                  {p("useTheseEstimates")}
+                  <Check size={16} />
+                </button>
+              </div>
+            )}
+            <p className="field-hint">
+              {p("theseScoresDescribeThisTaskAModerator")}
             </p>
+            <div
+              className="quote-receipt"
+              aria-live="polite"
+              aria-busy={quoteBusy}
+            >
+              <div>
+                <span>{p("yourSessionsValue")}</span>
+                <strong>{quote ? `${fh(quote.price_fh)} FH` : "—"}</strong>
+              </div>
+              {quote && (
+                <p>
+                  {fh(quote.rate_fh)} {p("fhPerHourRule")} {quote.rule_version}
+                </p>
+              )}
+            </div>
+            <ErrorNotice
+              message={quoteError}
+              retry={() => {
+                if (formRef.current) void preview(formRef.current);
+              }}
+            />
+          </fieldset>
+          <fieldset
+            className="wizard-stage"
+            data-step="2"
+            hidden={step !== 2}
+            aria-label={headings[2]}
+          >
+            <div className="form-grid">
+              <Field label={p("howWillYouMeet")}>
+                <select
+                  name="mode"
+                  value={meetingMode}
+                  onChange={(event) => setMeetingMode(event.target.value)}
+                >
+                  <option value="online">{p("online")}</option>
+                  <option value="public">{p("inAPublicPlace")}</option>
+                </select>
+              </Field>
+              <Field label={p("city")}>
+                <input
+                  name="city"
+                  maxLength={100}
+                  defaultValue={user.city}
+                  required={meetingMode === "public"}
+                />
+              </Field>
+            </div>
+            <Field label={p("whenAreYouAvailable")}>
+              <input
+                name="availability"
+                required
+                maxLength={500}
+                placeholder={p("daysTimesAndTimeZone")}
+              />
+            </Field>
+            <Field
+              label={p("showYourWork")}
+              hint={p("aLinkHelpsAModeratorCheckYour")}
+            >
+              <input
+                name="evidence_url"
+                type="url"
+                maxLength={2000}
+                placeholder={p("linkToWorkOrPortfolio")}
+              />
+            </Field>
+            {user.role === "founder" && (
+              <label className="checkbox-label">
+                <input name="founder_backed" type="checkbox" />
+                {p("pledgeOneSessionToBackTheCommunity")}
+              </label>
+            )}
+            <div className="wizard-summary">
+              <div>
+                <small>{p("wizardSummary")}</small>
+                <strong>{offerTitle}</strong>
+              </div>
+              <span>{quote ? `${fh(quote.price_fh)} FH` : "—"}</span>
+            </div>
+          </fieldset>
+          <ErrorNotice message={submission.error} />
+          <div className="wizard-actions">
+            {step > 0 && (
+              <button
+                type="button"
+                className="button outline"
+                disabled={submission.busy}
+                onClick={() => setStep((current) => current - 1)}
+              >
+                {p("wizardBack")}
+              </button>
+            )}
+            {step < 2 ? (
+              <button
+                type="submit"
+                className="button primary"
+                disabled={step === 1 && quoteBusy}
+              >
+                {p("wizardNext")}
+                <ChevronRight size={18} />
+              </button>
+            ) : (
+              <Submit busy={submission.busy}>
+                {p("sendForReview")}
+                <ArrowUpRight size={18} />
+              </Submit>
+            )}
           </div>
-        )}
-        <ErrorNotice message={quoteError || submission.error} />
-        {submission.success ? (
-          <Success>{submission.success}</Success>
-        ) : (
-          <Submit busy={submission.busy}>Отправить на проверку</Submit>
-        )}
-      </form>
+        </form>
+      )}
     </Modal>
   );
 }
+
 function OfferDetail({
   offer,
   user,
@@ -681,6 +888,7 @@ function OfferDetail({
   close: () => void;
   refreshUser: () => Promise<void>;
 }) {
+  useLocale();
   const submission = useSubmission();
   const bookingRequest = useRef(requestId());
   return (
@@ -689,7 +897,7 @@ function OfferDetail({
         <span className="avatar">{offer.provider_name?.slice(0, 1)}</span>
         <div>
           <strong>{offer.provider_name}</strong>
-          <p>{offer.mode === "online" ? "Онлайн" : offer.city}</p>
+          <p>{offer.mode === "online" ? p("online") : offer.city}</p>
         </div>
         <strong className="detail-price">{fh(offer.price_fh)} FH</strong>
       </div>
@@ -701,19 +909,21 @@ function OfferDetail({
         </div>
       )}
       {offer.founder_backed && (
-        <p className="notice">
-          Вклад основателя: этот обмен поддерживает фонд первых заданий.
-        </p>
+        <p className="notice">{p("founderPledgeThisExchangeBacksTheFund")}</p>
       )}
       {!!offer.review_count && (
         <p className="field-hint">
-          Оценка {offer.rating} из 5 · отзывов: {offer.review_count}
+          {p("rating") + " "}
+          {offer.rating}
+          {" " + p("outOf5Reviews") + " "}
+          {offer.review_count}
         </p>
       )}
       <div className="detail-meta">
         <span>
           <Clock3 size={17} />
-          {offer.minutes} минут
+          {offer.minutes}
+          {" " + p("minutes")}
         </span>
         <span>
           <CalendarDays size={17} />
@@ -721,12 +931,16 @@ function OfferDetail({
         </span>
       </div>
       <details className="quote-details">
-        <summary>Как рассчитана стоимость</summary>
+        <summary>{p("howThePriceIsCalculated")}</summary>
         <p>
-          Навык {offer.skill} · умственная нагрузка {offer.mental} · физическая
-          нагрузка {offer.physical}
+          {p("skill") + " "}
+          {offer.skill}
+          {" " + p("mentalEffort3") + " "}
+          {offer.mental}
+          {" " + p("physicalEffort3") + " "}
+          {offer.physical}
         </p>
-        <p>Часы × (1 + 0,25 × навык + 0,25 × большая из нагрузок).</p>
+        <p>{p("hours1025Skill025")}</p>
       </details>
       {offer.evidence_url && (
         <a
@@ -735,7 +949,7 @@ function OfferDetail({
           target="_blank"
           rel="noreferrer"
         >
-          Пример работы
+          {p("showYourWork")}
           <ArrowUpRight size={17} />
         </a>
       )}
@@ -751,12 +965,10 @@ function OfferDetail({
               idempotency_key: bookingRequest.current,
             });
             await refreshUser();
-            submission.setSuccess(
-              "Запрос отправлен. Часы зарезервированы до подтверждения обмена.",
-            );
+            submission.setSuccess(p("requestSentYourHoursAreHeldUntil"));
           })}
         >
-          <Field label="Предложить время встречи">
+          <Field label={p("suggestATime")}>
             <input
               name="scheduled_at"
               type="datetime-local"
@@ -769,24 +981,25 @@ function OfferDetail({
             />
           </Field>
           <p className="field-hint">
-            Доступно {fh(user.available_fh)} FH. При бронировании резервируется{" "}
-            {fh(offer.price_fh)} FH.
+            {p("available") + " "}
+            {fh(user.available_fh)}
+            {" " + p("fhThisBookingWillHold") + " "} {fh(offer.price_fh)} FH.
           </p>
           <ErrorNotice message={submission.error} />
           {submission.success ? (
             <Success>{submission.success}</Success>
           ) : (
-            <Submit busy={submission.busy}>Запросить обмен</Submit>
+            <Submit busy={submission.busy}>{p("requestAnExchange")}</Submit>
           )}
         </form>
       ) : (
-        <p className="notice">Это твоё предложение.</p>
+        <p className="notice">{p("thisIsYourOffer")}</p>
       )}
     </Modal>
   );
 }
-
 export function BookingsPage({ user, refreshUser }: PageProps) {
+  useLocale();
   const resource = useResource<Booking[]>("/bookings", []);
   const [selected, setSelected] = useState<string | null>(null),
     [filter, setFilter] = useState("active");
@@ -796,21 +1009,21 @@ export function BookingsPage({ user, refreshUser }: PageProps) {
   );
   return (
     <>
-      <PageHeading title="Мои обмены">
-        Все договорённости и сообщения — в одном месте.
+      <PageHeading title={p("yourExchanges")}>
+        {p("plansMessagesAndProgressAllHere")}
       </PageHeading>
       <div className="category-tabs">
         <button
           className={filter === "active" ? "selected" : ""}
           onClick={() => setFilter("active")}
         >
-          Активные
+          {p("active")}
         </button>
         <button
           className={filter === "all" ? "selected" : ""}
           onClick={() => setFilter("all")}
         >
-          Все обмены
+          {p("allExchanges")}
         </button>
       </div>
       <ErrorNotice message={resource.error} retry={resource.reload} />
@@ -819,9 +1032,9 @@ export function BookingsPage({ user, refreshUser }: PageProps) {
       ) : shown.length === 0 ? (
         <Empty
           icon={<HandHeart size={34} />}
-          title="Здесь появится первый обмен"
+          title={p("yourFirstExchangeStartsHere")}
         >
-          Выбери услугу в сообществе или предложи свою помощь.
+          {p("findASkillInTheCommunityOr")}
         </Empty>
       ) : (
         <div className="booking-list">
@@ -875,6 +1088,7 @@ function BookingDetail({
   close: () => void;
   refresh: () => Promise<void>;
 }) {
+  useLocale();
   const resource = useResource<Booking | null>(`/bookings/${id}`, null);
   const submission = useSubmission(),
     message = useSubmission(),
@@ -891,7 +1105,7 @@ function BookingDetail({
       });
       await resource.reload();
       await refresh();
-      submission.setSuccess("Изменения сохранены.");
+      submission.setSuccess(p("changesSaved"));
     });
   }
   const isProvider = booking?.provider_id === user.id;
@@ -902,7 +1116,7 @@ function BookingDetail({
     return () => window.clearInterval(interval);
   }, [resource.reload]);
   return (
-    <Modal title={booking?.title || "Обмен"} close={close}>
+    <Modal title={booking?.title || p("exchange")} close={close}>
       {resource.loading && !booking ? (
         <Loading />
       ) : (
@@ -935,7 +1149,7 @@ function BookingDetail({
                     disabled={submission.busy}
                     onClick={() => action("accept")}
                   >
-                    Принять обмен
+                    {p("acceptExchange")}
                   </button>
                 )}
                 {booking.status === "confirmed" && (
@@ -954,8 +1168,8 @@ function BookingDetail({
                         ? booking.provider_started
                         : booking.customer_started
                     )
-                      ? "Начало подтверждено"
-                      : "Подтвердить начало"}
+                      ? p("startConfirmed")
+                      : p("confirmTheStart")}
                   </button>
                 )}
                 {["in_progress", "awaiting_confirmation"].includes(
@@ -963,7 +1177,7 @@ function BookingDetail({
                 ) && (
                   <>
                     <p className="field-hint">
-                      Перевод FH произойдёт после подтверждения обеих сторон.
+                      {p("fhTransfersOnlyAfterBothPeopleConfirm")}
                     </p>
                     <button
                       className="button primary"
@@ -980,8 +1194,8 @@ function BookingDetail({
                           ? booking.provider_confirmed
                           : booking.customer_confirmed
                       )
-                        ? "Ожидаем вторую сторону"
-                        : "Подтвердить выполнение"}
+                        ? p("waitingForTheOtherPerson")
+                        : p("confirmCompletion")}
                     </button>
                   </>
                 )}
@@ -992,8 +1206,8 @@ function BookingDetail({
                   "awaiting_confirmation",
                 ].includes(booking.status) && (
                   <details className="problem-details">
-                    <summary>Отмена или проблема</summary>
-                    <Field label="Что произошло">
+                    <summary>{p("cancelOrReportAProblem")}</summary>
+                    <Field label={p("whatHappened")}>
                       <textarea
                         value={reason}
                         onChange={(event) => setReason(event.target.value)}
@@ -1008,7 +1222,7 @@ function BookingDetail({
                           className="button outline"
                           onClick={() => action("cancel")}
                         >
-                          Отменить обмен
+                          {p("cancelExchange")}
                         </button>
                       )}
                       <button
@@ -1016,7 +1230,7 @@ function BookingDetail({
                         className="button danger"
                         onClick={() => action("dispute")}
                       >
-                        Открыть спор
+                        {p("openADispute")}
                       </button>
                       {booking.status === "confirmed" && (
                         <button
@@ -1026,13 +1240,12 @@ function BookingDetail({
                           className="button outline"
                           onClick={() => action("no_show")}
                         >
-                          Сообщить о неявке
+                          {p("reportANoShow")}
                         </button>
                       )}
                     </div>
                     <p className="field-hint">
-                      Неявку можно сообщить через 15 минут после назначенного
-                      времени. Спор рассматривает модератор.
+                      {p("reportANoShow15MinutesAfter")}
                     </p>
                   </details>
                 )}
@@ -1042,7 +1255,7 @@ function BookingDetail({
               <section className="booking-chat">
                 <h3>
                   <MessageCircle size={19} />
-                  Переписка
+                  {p("conversation")}
                 </h3>
                 <div className="messages">
                   {booking.messages?.length ? (
@@ -1051,15 +1264,14 @@ function BookingDetail({
                         key={item.id}
                         className={`message ${item.sender_id === user.id ? "own" : ""}`}
                       >
-                        <span>{item.sender_name || "Участник"}</span>
+                        <span>{item.sender_name || p("participant")}</span>
                         <p>{item.text}</p>
                         <time>{date(item.created_at)}</time>
                       </div>
                     ))
                   ) : (
                     <p className="field-hint">
-                      Уточни детали перед встречей. Переписка сохраняется в
-                      заказе.
+                      {p("agreeOnTheDetailsHereMessagesStay")}
                     </p>
                   )}
                 </div>
@@ -1078,13 +1290,13 @@ function BookingDetail({
                     onChange={(event) => setMessageText(event.target.value)}
                     required
                     maxLength={3000}
-                    placeholder="Написать сообщение"
-                    aria-label="Сообщение"
+                    placeholder={p("writeAMessage")}
+                    aria-label={p("message")}
                   />
                   <button
                     className="button primary icon-only"
                     disabled={message.busy || !messageText.trim()}
-                    aria-label="Отправить сообщение"
+                    aria-label={p("sendMessage")}
                   >
                     <Send size={18} />
                   </button>
@@ -1102,24 +1314,24 @@ function BookingDetail({
                         rating: Number(data.get("rating")),
                         text: data.get("text"),
                       });
-                      review.setSuccess("Отзыв сохранён. Спасибо!");
+                      review.setSuccess(p("reviewSavedThankYou"));
                     })}
                   >
-                    <h3>Как прошла помощь?</h3>
+                    <h3>{p("howDidItGo")}</h3>
                     <p className="field-hint">
-                      Отзывы открываются после ответа обоих участников или через
-                      14 дней.
+                      {p("reviewsBecomeVisibleAfterBothPeopleRespond")}
                     </p>
-                    <Field label="Оценка">
+                    <Field label={p("rating")}>
                       <select name="rating" defaultValue="5">
                         {[5, 4, 3, 2, 1].map((value) => (
                           <option key={value} value={value}>
-                            {value} из 5
+                            {value}
+                            {" " + p("outOf5")}
                           </option>
                         ))}
                       </select>
                     </Field>
-                    <Field label="Отзыв">
+                    <Field label={p("review")}>
                       <textarea
                         name="text"
                         required
@@ -1131,14 +1343,17 @@ function BookingDetail({
                     {review.success ? (
                       <Success>{review.success}</Success>
                     ) : (
-                      <Submit busy={review.busy}>Оставить отзыв</Submit>
+                      <Submit busy={review.busy}>{p("leaveAReview")}</Submit>
                     )}
                   </form>
                 )}
               {booking.reviews?.map((item) => (
                 <div className="notice" key={item.id}>
                   <div>
-                    <strong>{item.rating} из 5</strong>
+                    <strong>
+                      {item.rating}
+                      {" " + p("outOf5")}
+                    </strong>
                     <p>{item.text}</p>
                   </div>
                 </div>
@@ -1153,7 +1368,7 @@ function BookingDetail({
               />
               {booking.events && booking.events.length > 0 && (
                 <details className="agent-trace">
-                  <summary>История обмена</summary>
+                  <summary>{p("exchangeTimeline")}</summary>
                   {booking.events.map((item: any, index: number) => (
                     <p key={item.id || index}>
                       {date(item.created_at)} ·{" "}
@@ -1173,13 +1388,13 @@ function BookingDetail({
     </Modal>
   );
 }
-
 export function WalletPage({ navigate }: PageProps) {
+  useLocale();
   const resource = useResource<any>("/wallet", null);
   return (
     <>
-      <PageHeading title="Твои Forward Hours">
-        Часы, заработанные настоящей помощью.
+      <PageHeading title={p("yourTimeCarriedForward")}>
+        {p("hoursYouEarnedByHelpingSomeone")}
       </PageHeading>
       <ErrorNotice message={resource.error} retry={resource.reload} />
       {resource.loading ? (
@@ -1189,7 +1404,7 @@ export function WalletPage({ navigate }: PageProps) {
           <>
             <div className="wallet-hero">
               <div>
-                <span>Доступно для обмена</span>
+                <span>{p("availableToExchange")}</span>
                 <h2>
                   {fh(resource.data.available_fh)}
                   <small>FH</small>
@@ -1198,21 +1413,21 @@ export function WalletPage({ navigate }: PageProps) {
                   className="button light"
                   onClick={() => navigate("explore")}
                 >
-                  Найти помощь
+                  {p("findHelp")}
                   <ArrowUpRight size={17} />
                 </button>
               </div>
               <div className="wallet-reserve">
                 <Clock3 size={26} />
                 <strong>{fh(resource.data.held_fh)} FH</strong>
-                <span>Зарезервировано в заказах</span>
+                <span>{p("heldInExchanges")}</span>
               </div>
               <div className="wallet-watermark" aria-hidden="true">
-                FH
+                <Mascot pose="celebrate" />
               </div>
             </div>
             <div className="section-heading">
-              <h2>История часов</h2>
+              <h2>{p("yourHoursAccountedFor")}</h2>
               <History size={21} />
             </div>
             {resource.data.entries?.length ? (
@@ -1227,7 +1442,7 @@ export function WalletPage({ navigate }: PageProps) {
                         {entry.description ||
                           entry.title ||
                           entry.kind ||
-                          "Операция FH"}
+                          p("fhTransaction")}
                       </strong>
                       <small>{date(entry.created_at)}</small>
                     </div>
@@ -1243,17 +1458,17 @@ export function WalletPage({ navigate }: PageProps) {
             ) : (
               <Empty
                 icon={<Wallet size={34} />}
-                title="Первый вклад впереди"
+                title={p("yourFirstContributionIsAhead")}
                 action={
                   <button
                     className="button primary"
                     onClick={() => navigate("community")}
                   >
-                    Посмотреть задания
+                    {p("findATask")}
                   </button>
                 }
               >
-                После подтверждённой помощи здесь появятся заработанные часы.
+                {p("earnedHoursAppearHereAfterYourHelp")}
               </Empty>
             )}
           </>
@@ -1262,8 +1477,8 @@ export function WalletPage({ navigate }: PageProps) {
     </>
   );
 }
-
 export function CommunityPage({ user, refreshUser }: PageProps) {
+  useLocale();
   const resource = useResource<any[]>("/community/tasks", []),
     submission = useSubmission();
   const [selected, setSelected] = useState<any>(null);
@@ -1281,15 +1496,12 @@ export function CommunityPage({ user, refreshUser }: PageProps) {
   }, [resource.data, resource.loading]);
   return (
     <>
-      <PageHeading title="Первый вклад">
-        Помоги сообществу и заработай первые Forward Hours.
+      <PageHeading title={p("aLittleHelpYourFirstHours")}>
+        {p("helpTheCommunityEarnYourFirstForward")}
       </PageHeading>
       <div className="community-intro">
-        <HandHeart size={32} />
-        <p>
-          Задания оплачиваются из фонда сообщества после проверки результата
-          двумя основателями. До начала ты видишь объём работы и стоимость.
-        </p>
+        <Mascot pose="guide" />
+        <p>{p("theCommunityFundPaysAfterTwoFounders")}</p>
       </div>
       <ErrorNotice
         message={resource.error || submission.error}
@@ -1300,10 +1512,9 @@ export function CommunityPage({ user, refreshUser }: PageProps) {
       ) : resource.data.length === 0 ? (
         <Empty
           icon={<HandHeart size={34} />}
-          title="Новые задания появятся здесь"
+          title={p("newTasksWillAppearHere")}
         >
-          Основатели публикуют конкретные задачи сообщества. Пока можно
-          заполнить навыки в профиле.
+          {p("foundersPublishRealTasksForTheCommunity")}
         </Empty>
       ) : (
         <div className="tasks-list">
@@ -1322,14 +1533,16 @@ export function CommunityPage({ user, refreshUser }: PageProps) {
                 )}
                 {task.status === "claimed" && task.due_at && (
                   <p className="field-hint">
-                    Передать результат до {date(task.due_at)}. Затем несданное
-                    задание возвращается в сообщество.
+                    {p("submitYourResultBy") + " "}
+                    {date(task.due_at)}
+                    {" " + p("unsubmittedTasksThenReturnToTheCommunity")}
                   </p>
                 )}
                 <span className="field-hint">
-                  {task.minutes} минут
+                  {task.minutes}
+                  {" " + p("minutes") + " "}
                   {task.approval_count !== undefined
-                    ? ` · подтверждений ${task.approval_count}/2`
+                    ? p("approvalCount", { count: task.approval_count })
                     : ""}
                 </span>
               </div>
@@ -1346,7 +1559,7 @@ export function CommunityPage({ user, refreshUser }: PageProps) {
                       })
                     }
                   >
-                    Взять задание
+                    {p("takeThisTask")}
                   </button>
                 )}
                 {task.claimant_id === user.id && task.status === "claimed" && (
@@ -1354,7 +1567,7 @@ export function CommunityPage({ user, refreshUser }: PageProps) {
                     className="button primary"
                     onClick={() => setSelected(task)}
                   >
-                    Передать результат
+                    {p("submitYourResult")}
                   </button>
                 )}
                 {task.claimant_id === user.id && task.status === "claimed" && (
@@ -1368,7 +1581,7 @@ export function CommunityPage({ user, refreshUser }: PageProps) {
                       })
                     }
                   >
-                    Вернуть задание в сообщество
+                    {p("returnTaskToTheCommunity")}
                   </button>
                 )}
               </div>
@@ -1398,9 +1611,10 @@ function TaskSubmission({
   close: () => void;
   saved: () => Promise<void>;
 }) {
+  useLocale();
   const form = useSubmission();
   return (
-    <Modal title="Результат задания" close={close}>
+    <Modal title={p("yourTaskResult")} close={close}>
       <h3>{task.title}</h3>
       <form
         onSubmit={form.submit(async (data) => {
@@ -1408,12 +1622,12 @@ function TaskSubmission({
             evidence: data.get("evidence"),
           });
           await saved();
-          form.setSuccess("Результат передан на проверку.");
+          form.setSuccess(p("yourResultIsUnderReview"));
         })}
       >
         <Field
-          label="Что сделано"
-          hint="Опиши результат и добавь ссылку на материалы, если они есть."
+          label={p("whatDidYouComplete")}
+          hint={p("describeTheResultAndAddALink")}
         >
           <textarea
             name="evidence"
@@ -1427,19 +1641,19 @@ function TaskSubmission({
         {form.success ? (
           <Success>{form.success}</Success>
         ) : (
-          <Submit busy={form.busy}>Отправить результат</Submit>
+          <Submit busy={form.busy}>{p("sendResult")}</Submit>
         )}
       </form>
     </Modal>
   );
 }
-
 export function ProfilePage({ user, refreshUser, navigate }: PageProps) {
+  useLocale();
   const form = useSubmission();
   return (
     <>
-      <PageHeading title="Твой профиль">
-        Пусть люди знают, с чем к тебе обратиться.
+      <PageHeading title={p("yourProfile")}>
+        {p("letPeopleKnowWhatToComeTo")}
       </PageHeading>
       <div className="profile-layout">
         <form
@@ -1450,7 +1664,7 @@ export function ProfilePage({ user, refreshUser, navigate }: PageProps) {
               body: JSON.stringify(Object.fromEntries(data.entries())),
             });
             await refreshUser();
-            form.setSuccess("Профиль обновлён.");
+            form.setSuccess(p("profileUpdated"));
           })}
         >
           <div className="profile-identity">
@@ -1462,7 +1676,7 @@ export function ProfilePage({ user, refreshUser, navigate }: PageProps) {
               <p>{user.email}</p>
             </div>
           </div>
-          <Field label="Имя">
+          <Field label={p("name")}>
             <input
               name="name"
               defaultValue={user.name}
@@ -1471,19 +1685,19 @@ export function ProfilePage({ user, refreshUser, navigate }: PageProps) {
               maxLength={100}
             />
           </Field>
-          <Field label="Город">
+          <Field label={p("city")}>
             <input name="city" defaultValue={user.city || ""} maxLength={100} />
           </Field>
-          <Field label="Чем можешь помочь">
+          <Field label={p("whatCanYouHelpWith2")}>
             <textarea
               name="skills"
               defaultValue={user.skills || ""}
               rows={3}
               maxLength={2000}
-              placeholder="Конкретные навыки и твой опыт"
+              placeholder={p("specificSkillsAndYourExperience")}
             />
           </Field>
-          <Field label="О себе">
+          <Field label={p("aboutYou")}>
             <textarea
               name="bio"
               defaultValue={user.bio || ""}
@@ -1493,35 +1707,26 @@ export function ProfilePage({ user, refreshUser, navigate }: PageProps) {
           </Field>
           <ErrorNotice message={form.error} />
           {form.success && <Success>{form.success}</Success>}
-          <Submit busy={form.busy}>Сохранить профиль</Submit>
+          <Submit busy={form.busy}>{p("saveProfile")}</Submit>
         </form>
         <aside className="profile-safety">
-          <ShieldCheck size={29} />
-          <h3>Знакомиться безопасно</h3>
-          <p>
-            Заранее согласуй результат и место встречи. Для очной помощи выбирай
-            общественное место.
-          </p>
-          <p>
-            Сохраняй договорённости в переписке заказа. При проблеме открой спор
-            из карточки обмена.
-          </p>
-          <p>
-            Контактные данные, пароли и доступ к банковским приложениям остаются
-            у владельца.
-          </p>
+          <Mascot pose="guide" />
+          <h3>{p("meetSafely")}</h3>
+          <p>{p("agreeOnTheResultAndMeetingPlace")}</p>
+          <p>{p("keepAgreementsInTheExchangeChatOpen")}</p>
+          <p>{p("keepPersonalContactDetailsPasswordsAndBanking")}</p>
           <button
             className="button outline"
             onClick={() => navigate("community")}
           >
-            Задания сообщества
+            {p("communityTasks")}
           </button>
           {["founder", "moderator"].includes(user.role) && (
             <button
               className="button outline"
               onClick={() => navigate("moderation")}
             >
-              Открыть модерацию
+              {p("openModeration")}
             </button>
           )}
           <ProfileControls />
@@ -1530,35 +1735,36 @@ export function ProfilePage({ user, refreshUser, navigate }: PageProps) {
     </>
   );
 }
-
 export function ModerationPage({ user }: PageProps) {
+  useLocale();
   const resource = useResource<any>("/moderation", null);
   const [tab, setTab] = useState("offers"),
     [create, setCreate] = useState(false),
-    [selected, setSelected] = useState<{ type: string; item: any } | null>(
-      null,
-    );
+    [selected, setSelected] = useState<{
+      type: string;
+      item: any;
+    } | null>(null);
   const submission = useSubmission();
   if (!["founder", "moderator"].includes(user.role))
     return (
-      <Empty icon={<ShieldCheck size={34} />} title="Доступ для модераторов">
-        Эта часть сообщества доступна уполномоченным участникам.
+      <Empty icon={<ShieldCheck size={34} />} title={p("moderatorAccess")}>
+        {p("thisAreaIsForAuthorisedCommunityMembers")}
       </Empty>
     );
   return (
     <>
       <PageHeading
-        title="Модерация"
+        title={p("moderation")}
         action={
           user.role === "founder" ? (
             <button className="button primary" onClick={() => setCreate(true)}>
               <Plus size={17} />
-              Создать задание
+              {p("createTask")}
             </button>
           ) : undefined
         }
       >
-        Проверяй условия, опирайся на доказательства.
+        {p("checkTheTermsMakeDecisionsFromEvidence")}
       </PageHeading>
       <ErrorNotice
         message={resource.error || submission.error}
@@ -1572,34 +1778,33 @@ export function ModerationPage({ user }: PageProps) {
             {resource.data.fund && (
               <div className="fund-summary">
                 <div>
-                  <span>Обязательства фонда</span>
+                  <span>{p("fundObligations")}</span>
                   <strong>{fh(resource.data.fund.debt_fh)} FH</strong>
                 </div>
                 <div>
-                  <span>В резерве</span>
+                  <span>{p("heldInReserve")}</span>
                   <strong>{fh(resource.data.fund.reserved_fh)} FH</strong>
                 </div>
                 <div>
-                  <span>Доступно для заданий</span>
+                  <span>{p("availableForTasks")}</span>
                   <strong>{fh(resource.data.fund.available_fh)} FH</strong>
                 </div>
               </div>
             )}
             {resource.data.fund && (
               <p className="fund-explanation">
-                Обеспечение реальными услугами:{" "}
-                {fh(resource.data.fund.backing_fh)} FH. Лимит фонда:{" "}
-                {fh(resource.data.fund.limit_fh)} FH. Чтобы открыть задания,
-                основатель предлагает свой сеанс в обеспечение, а другой
-                модератор одобряет его.
+                {p("backedByRealServices") + " "}{" "}
+                {fh(resource.data.fund.backing_fh)}
+                {" " + p("fhFundLimit") + " "} {fh(resource.data.fund.limit_fh)}
+                {" " + p("fhToOpenTasksAFounderPledges")}
               </p>
             )}
             <div className="category-tabs">
               {[
-                { id: "offers", label: "Предложения" },
-                { id: "disputes", label: "Споры" },
-                { id: "appeals", label: "Апелляции" },
-                { id: "tasks", label: "Задания фонда" },
+                { id: "offers", label: p("offers") },
+                { id: "disputes", label: p("disputes") },
+                { id: "appeals", label: p("appeals") },
+                { id: "tasks", label: p("fundTasks") },
               ].map((item) => (
                 <button
                   key={item.id}
@@ -1612,8 +1817,8 @@ export function ModerationPage({ user }: PageProps) {
               ))}
             </div>
             {!resource.data[tab]?.length ? (
-              <Empty icon={<FileCheck2 size={32} />} title="Очередь разобрана">
-                Новые обращения появятся здесь.
+              <Empty icon={<FileCheck2 size={32} />} title={p("allCaughtUp")}>
+                {p("newRequestsWillAppearHere")}
               </Empty>
             ) : (
               <div className="moderation-list">
@@ -1636,7 +1841,7 @@ export function ModerationPage({ user }: PageProps) {
                       className="button outline"
                       onClick={() => setSelected({ type: tab, item })}
                     >
-                      Рассмотреть
+                      {p("review2")}
                     </button>
                   </article>
                 ))}
@@ -1666,9 +1871,10 @@ function TaskCreate({
   close: () => void;
   saved: () => Promise<void>;
 }) {
+  useLocale();
   const form = useSubmission();
   return (
-    <Modal title="Задание сообщества" close={close}>
+    <Modal title={p("communityTask")} close={close}>
       <form
         onSubmit={form.submit(async (data) => {
           const values = Object.fromEntries(data.entries());
@@ -1680,13 +1886,13 @@ function TaskCreate({
             physical: Number(values.physical),
           });
           await saved();
-          form.setSuccess("Задание опубликовано.");
+          form.setSuccess(p("taskPublished"));
         })}
       >
-        <Field label="Название">
+        <Field label={p("title")}>
           <input name="title" required minLength={5} maxLength={140} />
         </Field>
-        <Field label="Результат и критерии приёмки">
+        <Field label={p("resultAndAcceptanceCriteria")}>
           <textarea
             name="description"
             required
@@ -1694,7 +1900,7 @@ function TaskCreate({
             maxLength={3000}
           />
         </Field>
-        <Field label="Продолжительность, минут">
+        <Field label={p("durationInMinutes")}>
           <input
             name="minutes"
             type="number"
@@ -1710,7 +1916,7 @@ function TaskCreate({
         {form.success ? (
           <Success>{form.success}</Success>
         ) : (
-          <Submit busy={form.busy}>Опубликовать задание</Submit>
+          <Submit busy={form.busy}>{p("publishTask")}</Submit>
         )}
       </form>
     </Modal>
@@ -1722,11 +1928,15 @@ function ModerationDecision({
   saved,
   user,
 }: {
-  selection: { type: string; item: any };
+  selection: {
+    type: string;
+    item: any;
+  };
   close: () => void;
   saved: () => Promise<void>;
   user: User;
 }) {
+  useLocale();
   const { type, item } = selection,
     form = useSubmission();
   const isDispute = type === "disputes" || type === "appeals";
@@ -1737,17 +1947,23 @@ function ModerationDecision({
   );
   const ownApproval = item.approvals?.includes(user.id);
   return (
-    <Modal title={item.title || booking.title || "Проверка"} close={close}>
+    <Modal title={item.title || booking.title || p("review3")} close={close}>
       <p className="detail-description">{item.description || item.reason}</p>
       {type === "offers" && (
         <>
           <p className="field-hint">
-            Навык {item.skill} · умственная нагрузка {item.mental} · физическая
-            нагрузка {item.physical}
+            {p("skill") + " "}
+            {item.skill}
+            {" " + p("mentalEffort3") + " "}
+            {item.mental}
+            {" " + p("physicalEffort3") + " "}
+            {item.physical}
           </p>
           <p className="detail-description">
-            {item.minutes} минут · {fh(item.price_fh)} FH
-            {item.founder_backed ? " · обеспечение фонда" : ""}
+            {item.minutes}
+            {" " + p("minutes2") + " "}
+            {fh(item.price_fh)} FH
+            {item.founder_backed ? p("backsTheFund") : ""}
           </p>
           {item.evidence_url && (
             <a
@@ -1756,7 +1972,7 @@ function ModerationDecision({
               target="_blank"
               rel="noreferrer"
             >
-              Посмотреть пример работы
+              {p("viewWorkSample")}
               <ArrowUpRight size={16} />
             </a>
           )}
@@ -1765,12 +1981,13 @@ function ModerationDecision({
       {type === "tasks" && (
         <>
           <div className="notice">
-            {item.evidence || "Результат ещё не передан."}
+            {item.evidence || p("noResultSubmittedYet")}
           </div>
           <p className="field-hint">
-            Подтверждений: {item.approval_count}/2. Нужны два разных основателя,
-            не исполнитель.
-            {ownApproval ? " Твоё подтверждение уже учтено." : ""}
+            {p("approvals") + " "}
+            {item.approval_count}
+            {" " + p("copy2TwoDifferentFoundersMustApproveNeither") + " "}
+            {ownApproval ? p("yourApprovalIsAlreadyCounted") : ""}
           </p>
         </>
       )}
@@ -1793,7 +2010,7 @@ function ModerationDecision({
               <div className="notice private-evidence" key={event.id}>
                 <div>
                   <strong>
-                    Доказательство:{" "}
+                    {p("evidence") + " "}{" "}
                     {event.actor_id === booking.customer_id
                       ? booking.customer_name
                       : booking.provider_name}
@@ -1805,7 +2022,7 @@ function ModerationDecision({
             ))}
           {detail.data?.events?.length > 0 && (
             <details className="agent-trace">
-              <summary>История обмена</summary>
+              <summary>{p("exchangeTimeline")}</summary>
               {detail.data.events
                 .filter((event: any) => event.action !== "evidence")
                 .map((event: any) => (
@@ -1837,21 +2054,21 @@ function ModerationDecision({
             await post(`/moderation/tasks/${item.id}/approve`);
           }
           await saved();
-          form.setSuccess("Решение сохранено.");
+          form.setSuccess(p("decisionSaved"));
         })}
       >
         {type === "offers" && (
-          <Field label="Решение">
+          <Field label={p("decision")}>
             <select name="decision">
-              <option value="approve">Одобрить</option>
-              <option value="reject">Вернуть на доработку</option>
+              <option value="approve">{p("approve")}</option>
+              <option value="reject">{p("requestChanges")}</option>
             </select>
           </Field>
         )}
         {isDispute && (
           <Field
-            label="Итоговая сумма исполнителю, FH"
-            hint={`От 0 до ${fh(booking.price_fh)} FH. Остаток возвращается заказчику.`}
+            label={p("finalAmountToTheProviderFh")}
+            hint={p("settlementHint", { amount: fh(booking.price_fh) })}
           >
             <input
               name="provider_fh"
@@ -1865,7 +2082,7 @@ function ModerationDecision({
           </Field>
         )}
         {type !== "tasks" && (
-          <Field label="Основание решения">
+          <Field label={p("reasonForThisDecision")}>
             <textarea
               name="reason"
               minLength={10}
@@ -1888,7 +2105,7 @@ function ModerationDecision({
                   ownApproval))
             }
           >
-            {type === "tasks" ? "Подтвердить результат" : "Сохранить решение"}
+            {type === "tasks" ? p("approveResult") : p("saveDecision")}
           </Submit>
         )}
       </form>

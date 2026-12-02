@@ -1,18 +1,34 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  Children,
+  cloneElement,
+  isValidElement,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import type { FormEvent, ReactNode } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import {
   AlertCircle,
   ArrowUpRight,
   Check,
+  ChevronDown,
+  Globe2,
   LoaderCircle,
   X,
 } from "lucide-react";
 import { api } from "./api";
+import { getLocale, useLocale } from "./i18n";
+import type { Locale } from "./i18n";
+import { uiCopy } from "./locales/ui";
 
 export function useResource<T>(path: string, initial: T) {
-  const [data, setData] = useState<T>(initial);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const { locale } = useLocale();
+  const [data, setData] = useState<T>(initial),
+    [loading, setLoading] = useState(true),
+    [error, setError] = useState("");
   const sequence = useRef(0);
   const reload = useCallback(async () => {
     const current = ++sequence.current;
@@ -26,12 +42,14 @@ export function useResource<T>(path: string, initial: T) {
     } catch (reason) {
       if (current === sequence.current)
         setError(
-          reason instanceof Error ? reason.message : "Ошибка подключения",
+          reason instanceof Error
+            ? reason.message
+            : uiCopy[getLocale()].connection,
         );
     } finally {
       if (current === sequence.current) setLoading(false);
     }
-  }, [path]);
+  }, [path, locale]);
   useEffect(() => {
     void reload();
     return () => {
@@ -40,7 +58,6 @@ export function useResource<T>(path: string, initial: T) {
   }, [reload]);
   return { data, loading, error, reload, setData };
 }
-
 export function Field({
   label,
   children,
@@ -50,11 +67,43 @@ export function Field({
   children: ReactNode;
   hint?: string;
 }) {
+  const labelId = useId(),
+    hintId = useId();
+  type ChildProps = {
+    children?: ReactNode;
+    "aria-labelledby"?: string;
+    "aria-describedby"?: string;
+  };
+  function associateControls(nodes: ReactNode): ReactNode {
+    return Children.map(nodes, (child) => {
+      if (!isValidElement<ChildProps>(child)) return child;
+      if (
+        typeof child.type === "string" &&
+        ["input", "select", "textarea"].includes(child.type)
+      ) {
+        const description = [
+          child.props["aria-describedby"],
+          hint ? hintId : undefined,
+        ]
+          .filter(Boolean)
+          .join(" ");
+        return cloneElement(child, {
+          "aria-labelledby": child.props["aria-labelledby"] || labelId,
+          ...(description ? { "aria-describedby": description } : {}),
+        });
+      }
+      return child.props.children
+        ? cloneElement(child, {
+            children: associateControls(child.props.children),
+          })
+        : child;
+    });
+  }
   return (
     <label className="field">
-      <span>{label}</span>
-      {children}
-      {hint && <small>{hint}</small>}
+      <span id={labelId}>{label}</span>
+      {associateControls(children)}
+      {hint && <small id={hintId}>{hint}</small>}
     </label>
   );
 }
@@ -65,14 +114,15 @@ export function ErrorNotice({
   message: string;
   retry?: () => void;
 }) {
+  const { locale } = useLocale();
   if (!message) return null;
   return (
     <div role="alert" className="notice error">
-      <AlertCircle size={18} />
+      <AlertCircle size={19} />
       <span>{message}</span>
       {retry && (
-        <button className="text-button" onClick={retry}>
-          Повторить
+        <button type="button" className="text-button" onClick={retry}>
+          {uiCopy[locale].retry}
         </button>
       )}
     </div>
@@ -81,16 +131,17 @@ export function ErrorNotice({
 export function Success({ children }: { children: ReactNode }) {
   return (
     <div className="notice success" role="status">
-      <Check size={18} />
+      <Check size={19} />
       {children}
     </div>
   );
 }
 export function Loading() {
+  const { locale } = useLocale();
   return (
     <div className="loading" role="status">
       <LoaderCircle className="spin" size={24} />
-      <span>Загружаем</span>
+      <span>{uiCopy[locale].loading}</span>
     </div>
   );
 }
@@ -108,7 +159,7 @@ export function Empty({
   return (
     <div className="empty">
       <div className="empty-mascot">
-        <Mascot />
+        <Mascot pose="guide" />
         <span className="empty-icon">{icon}</span>
       </div>
       <h3>{title}</h3>
@@ -117,56 +168,123 @@ export function Empty({
     </div>
   );
 }
-export function Mascot() {
+type MascotPose =
+  "wave" | "guide" | "read" | "celebrate" | "sleep" | "think" | "rest";
+export function Mascot({
+  pose = "wave",
+  className = "",
+}: {
+  pose?: MascotPose;
+  className?: string;
+}) {
+  const reduced = useReducedMotion();
+  const sleeping = pose === "sleep" || pose === "rest",
+    reading = pose === "read" || pose === "think",
+    celebrating = pose === "celebrate";
+  const left = sleeping
+    ? "M34 72 C12 52 35 32 53 40"
+    : celebrating
+      ? "M34 72 C18 64 10 32 16 24"
+      : reading
+        ? "M34 72 C17 84 33 96 53 85"
+        : "M34 72 C18 64 15 82 7 73";
+  const right = sleeping
+    ? "M86 72 C107 52 86 32 67 40"
+    : celebrating
+      ? "M86 72 C102 64 110 32 104 24"
+      : reading
+        ? "M86 72 C104 84 88 96 67 85"
+        : pose === "guide"
+          ? "M86 72 C101 63 109 64 116 54"
+          : "M86 72 C103 59 105 38 113 32";
+  const movement = reduced
+    ? { duration: 0 }
+    : { type: "spring" as const, stiffness: 190, damping: 19 };
   return (
-    <svg
-      className="mascot-silhouette"
+    <motion.svg
+      className={`mascot-silhouette ${className}`}
       viewBox="0 0 120 140"
       fill="none"
       aria-hidden="true"
+      animate={{
+        rotate: celebrating ? -5 : reading ? 3 : 0,
+        y: celebrating ? -3 : 0,
+      }}
+      transition={movement}
     >
       <path
-        d="M32 48C17 48 20 76 10 70M89 48c14-4 14-22 22-18"
-        stroke="currentColor"
-        strokeWidth="6"
+        d="m43 115-3 14H26m51-14 3 14h14"
+        stroke="var(--mascot-frame)"
+        strokeWidth="7"
         strokeLinecap="round"
       />
-      <path
-        d="m44 117-3 12H28M76 117l4 12h13"
-        stroke="currentColor"
+      <motion.path
+        d={left}
+        animate={{ d: left }}
+        transition={movement}
+        stroke="var(--mascot-frame)"
+        strokeWidth="7"
+        strokeLinecap="round"
+      />
+      <motion.path
+        d={right}
+        animate={{ d: right }}
+        transition={movement}
+        stroke="var(--mascot-frame)"
         strokeWidth="7"
         strokeLinecap="round"
       />
       <path
         d="M28 16h64v13c0 20-13 25-20 36 7 11 20 16 20 36v13H28v-13c0-20 13-25 20-36-7-11-20-16-20-36V16Z"
         fill="var(--mascot-glass)"
-        stroke="currentColor"
+        stroke="var(--mascot-frame)"
         strokeWidth="7"
         strokeLinejoin="round"
       />
       <path
-        d="M37 32h46c-2 11-12 17-23 26C49 49 39 43 37 32Zm23 44c11 10 21 13 23 28H37c2-15 12-18 23-28Z"
-        fill="var(--lime)"
+        d="M37 35h46c-3 9-12 15-23 23-11-8-20-14-23-23Zm23 41c11 10 21 13 23 28H37c2-15 12-18 23-28Z"
+        fill="var(--accent)"
       />
-      <path
-        d="M51 42v5M69 42v5"
-        stroke="currentColor"
-        strokeWidth="4"
-        strokeLinecap="round"
-      />
-      <path
-        d="M55 53c3 3 7 3 10 0"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
+      <motion.g
+        animate={{ y: reading ? 3 : 0, opacity: sleeping ? 0.15 : 1 }}
+        transition={movement}
+      >
+        <path
+          d="M49 32v7M71 32v7"
+          stroke="var(--mascot-frame)"
+          strokeWidth="4"
+          strokeLinecap="round"
+        />
+        <path
+          d="M54 47q6 6 12 0"
+          stroke="var(--mascot-frame)"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
+      </motion.g>
       <path
         d="M24 15h72M24 115h72"
-        stroke="currentColor"
+        stroke="var(--mascot-frame)"
         strokeWidth="8"
         strokeLinecap="round"
       />
-    </svg>
+      {sleeping && (
+        <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+          <path
+            d="M34 72C12 52 35 32 53 40m33 32C107 52 86 32 67 40"
+            stroke="var(--mascot-frame)"
+            strokeWidth="7"
+            strokeLinecap="round"
+          />
+          <path
+            d="m47 38 3-8m1 9 4-8m19 7-3-8m-1 9-4-8"
+            stroke="var(--mascot-frame)"
+            strokeWidth="4"
+            strokeLinecap="round"
+          />
+        </motion.g>
+      )}
+    </motion.svg>
   );
 }
 export function Modal({
@@ -178,10 +296,12 @@ export function Modal({
   close: () => void;
   children: ReactNode;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
+  const ref = useRef<HTMLDialogElement>(null),
+    titleId = useId(),
+    { locale } = useLocale();
   useEffect(() => {
-    ref.current?.showModal();
+    const element = ref.current;
+    if (element && !element.open) element.showModal();
     const before = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
@@ -201,7 +321,12 @@ export function Modal({
       <div className="dialog-inner">
         <header>
           <h2 id={titleId}>{title}</h2>
-          <button className="icon-button" aria-label="Закрыть" onClick={close}>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label={uiCopy[locale].close}
+            onClick={close}
+          >
             <X />
           </button>
         </header>
@@ -217,12 +342,13 @@ export function Submit({
   busy: boolean;
   children: ReactNode;
 }) {
+  const { locale } = useLocale();
   return (
     <button type="submit" className="button primary" disabled={busy}>
       {busy ? (
         <>
           <LoaderCircle size={18} className="spin" />
-          Сохраняем
+          {uiCopy[locale].saving}
         </>
       ) : (
         children
@@ -264,21 +390,40 @@ export function Brand({
   onClick?: () => void;
   compact?: boolean;
 }) {
+  const { locale } = useLocale();
   return (
     <button
+      type="button"
       className="brand"
       onClick={onClick}
-      aria-label="PAY IT FWD — главная"
+      aria-label={uiCopy[locale].home}
     >
       <Mark />
       {!compact && (
         <span>
-          PAY IT
-          <br />
-          <strong>FWD</strong>
+          PAY IT <strong>FWD</strong>
         </span>
       )}
     </button>
+  );
+}
+export function LanguageSwitcher() {
+  const { locale, setLocale } = useLocale();
+  return (
+    <label className="language-switcher">
+      <Globe2 size={16} aria-hidden="true" />
+      <span className="sr-only">{uiCopy[locale].language}</span>
+      <select
+        aria-label={uiCopy[locale].language}
+        value={locale}
+        onChange={(event) => setLocale(event.target.value as Locale)}
+      >
+        <option value="en">EN</option>
+        <option value="kk">ҚАЗ</option>
+        <option value="ru">RU</option>
+      </select>
+      <ChevronDown size={12} aria-hidden="true" />
+    </label>
   );
 }
 export function ActionLink({
@@ -291,7 +436,7 @@ export function ActionLink({
   return (
     <a className="action-link" href={href}>
       {children}
-      <ArrowUpRight size={19} />
+      <ArrowUpRight size={18} />
     </a>
   );
 }
@@ -299,8 +444,10 @@ export function useSubmission() {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [success, setSuccess] = useState("");
+  const pending = useRef(false);
   async function run(action: () => Promise<void>) {
-    if (busy) return;
+    if (pending.current) return;
+    pending.current = true;
     setBusy(true);
     setError("");
     setSuccess("");
@@ -308,9 +455,12 @@ export function useSubmission() {
       await action();
     } catch (reason) {
       setError(
-        reason instanceof Error ? reason.message : "Не удалось сохранить",
+        reason instanceof Error
+          ? reason.message
+          : uiCopy[getLocale()].saveError,
       );
     } finally {
+      pending.current = false;
       setBusy(false);
     }
   }
@@ -321,5 +471,9 @@ export function useSubmission() {
       void run(() => action(form));
     };
   }
-  return { busy, error, success, setSuccess, run, submit };
+  function reset() {
+    setError("");
+    setSuccess("");
+  }
+  return { busy, error, success, setSuccess, run, submit, reset };
 }

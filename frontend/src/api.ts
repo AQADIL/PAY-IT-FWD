@@ -1,3 +1,6 @@
+import { getLocale, localeTag } from "./i18n";
+import { commonCopy, statusLabel } from "./locales/common";
+
 export class ApiError extends Error {
   status: number;
   constructor(message: string, status: number) {
@@ -16,15 +19,21 @@ export async function api<T = any>(
     ?.split("=")
     .slice(1)
     .join("=");
-  const response = await fetch(`/api${path}`, {
-    ...options,
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      ...(csrf ? { "X-CSRF-Token": decodeURIComponent(csrf) } : {}),
-      ...options.headers,
-    },
-  });
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, {
+      ...options,
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept-Language": getLocale(),
+        ...(csrf ? { "X-CSRF-Token": decodeURIComponent(csrf) } : {}),
+        ...options.headers,
+      },
+    });
+  } catch {
+    throw new ApiError(commonCopy[getLocale()].networkError, 0);
+  }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const detail =
@@ -32,7 +41,7 @@ export async function api<T = any>(
         ? data.detail
         : Array.isArray(data.detail)
           ? data.detail.map((item: any) => item.msg).join(". ")
-          : "Не удалось выполнить действие. Попробуйте ещё раз.";
+          : commonCopy[getLocale()].requestFailed;
     throw new ApiError(detail, response.status);
   }
   return data;
@@ -41,18 +50,18 @@ export async function api<T = any>(
 export const post = <T = any>(path: string, body: unknown = {}) =>
   api<T>(path, { method: "POST", body: JSON.stringify(body) });
 export const fh = (value: string | number | undefined) =>
-  new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(
+  new Intl.NumberFormat(localeTag(), { maximumFractionDigits: 2 }).format(
     Number(value || 0),
   );
 export const date = (value: string | undefined) =>
   value
-    ? new Intl.DateTimeFormat("ru-RU", {
+    ? new Intl.DateTimeFormat(localeTag(), {
         day: "numeric",
         month: "short",
         hour: "2-digit",
         minute: "2-digit",
       }).format(new Date(value))
-    : "Время уточняется";
+    : commonCopy[getLocale()].unknownTime;
 export const requestId = () => crypto.randomUUID();
 
 export type User = {
@@ -124,24 +133,9 @@ export type Booking = {
   }[];
   scope?: string;
 };
-export const statusName: Record<string, string> = {
-  pending: "На проверке",
-  approved: "Опубликовано",
-  rejected: "Нужны изменения",
-  requested: "Ожидает ответа",
-  confirmed: "Согласовано",
-  in_progress: "В процессе",
-  awaiting_confirmation: "Ожидает подтверждения",
-  completed: "Завершено",
-  cancelled: "Отменено",
-  disputed: "На рассмотрении",
-  review: "На рассмотрении",
-  submitted: "Результат на проверке",
-  claimed: "В работе",
-  open: "Можно взять",
-  available: "Можно взять",
-  paid: "Часы начислены",
-  resolved: "Решение принято",
-  closed: "Закрыто",
-  partially_settled: "Частичная оплата",
-};
+export const statusName = new Proxy<Record<string, string>>(
+  {},
+  {
+    get: (_target, value: string) => statusLabel(value),
+  },
+);

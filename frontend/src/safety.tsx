@@ -1,3 +1,5 @@
+import { useLocale } from "./i18n";
+import { p } from "./locales/pages";
 import { useState } from "react";
 import { LogOut, ShieldCheck } from "lucide-react";
 import { api, post, statusName } from "./api";
@@ -11,66 +13,37 @@ import {
   useResource,
   useSubmission,
 } from "./ui";
-
 export function Rules({ close }: { close: () => void }) {
+  useLocale();
   return (
-    <Modal title="Правила и твои данные" close={close}>
+    <Modal title={p("rulesAndYourData")} close={close}>
       <div className="rules-copy">
-        <h3>Обмен между взрослыми</h3>
-        <p>
-          Участвовать можно с 18 лет. Помощь проходит онлайн или в общественном
-          месте. Заранее согласуй конкретный результат и время. Медицинские,
-          опасные и незаконные услуги запрещены.
-        </p>
-        <h3>Как работают часы</h3>
-        <p>
-          Forward Hours — внутренняя единица обмена, без покупки и вывода в
-          деньги. Новый аккаунт начинает с нуля. Стоимость зависит от времени,
-          навыка и нагрузки. Коэффициенты пилотные: это правило сообщества, а не
-          научная оценка труда.
-        </p>
-        <h3>Договорённости и споры</h3>
-        <p>
-          При бронировании FH резервируются. Начало и выполнение подтверждают
-          обе стороны. Отмена до начала возвращает резерв; при споре решение
-          принимает независимый модератор. Неявку можно сообщить через 15 минут
-          после встречи. Решение можно обжаловать в течение 7 дней.
-        </p>
-        <h3>Проверка навыков</h3>
-        <p>
-          Модератор рассматривает описание и пример работы. Это не удостоверение
-          личности и не гарантия компетентности. Не передавай пароли, документы
-          и доступ к финансовым аккаунтам. Для встречи выбирай общественное
-          место.
-        </p>
-        <h3>Какие данные сохраняются</h3>
-        <p>
-          Сохраняем профиль, предложения, заказы, сообщения, отзывы и операции
-          FH. Участники видят публичную часть профиля и предложения; переписку —
-          стороны заказа и модераторы при разборе. Электронная почта не
-          публикуется. Вход использует cookie сессии, выбранная тема хранится в
-          браузере.
-        </p>
-        <h3>Когда подключается ИИ</h3>
-        <p>
-          При запросе плана или оценки описание задачи, навыки и необходимый
-          контекст сообщества передаются Anthropic. Не добавляй чувствительные
-          данные. ИИ предлагает варианты; публикация, бронирование и переводы
-          всегда требуют действия человека.
-        </p>
+        <h3>{p("anExchangeForAdults")}</h3>
+        <p>{p("youMustBe18OrOlderHelp")}</p>
+        <h3>{p("howHoursWork")}</h3>
+        <p>{p("forwardHoursAreInternalExchangeUnitsYou")}</p>
+        <h3>{p("agreementsAndDisputes")}</h3>
+        <p>{p("bookingHoldsFhBothPeopleConfirmThe")}</p>
+        <h3>{p("checkingSkills")}</h3>
+        <p>{p("aModeratorReviewsTheDescriptionAndWork")}</p>
+        <h3>{p("whatWeStore")}</h3>
+        <p>{p("weStoreYourProfileOffersExchangesMessages")}</p>
+        <h3>{p("whenAiIsInvolved")}</h3>
+        <p>{p("whenYouRequestAPlanOrEstimate")}</p>
       </div>
     </Modal>
   );
 }
-
 export function BlockParticipant({ id, name }: { id: string; name: string }) {
+  useLocale();
   const form = useSubmission();
   return (
     <details className="problem-details">
-      <summary>Ограничить контакт с участником</summary>
+      <summary>{p("limitContactWithThisPerson")}</summary>
       <p className="field-hint">
-        Новые обмены с {name} будут недоступны. Текущий заказ нужно завершить
-        или передать модератору.
+        {p("newExchangesWith") + " "}
+        {name}
+        {" " + p("willBeUnavailableCompleteTheCurrentExchange")}
       </p>
       <ErrorNotice message={form.error} />
       {form.success ? (
@@ -82,28 +55,31 @@ export function BlockParticipant({ id, name }: { id: string; name: string }) {
           onClick={() =>
             form.run(async () => {
               await post("/blocks", { blocked_id: id });
-              form.setSuccess(
-                "Участник заблокирован. Снять блокировку можно в профиле.",
-              );
+              form.setSuccess(p("personBlockedYouCanUnblockThemIn"));
             })
           }
         >
-          Заблокировать участника
+          {p("blockThisPerson")}
         </button>
       )}
     </details>
   );
 }
-
 export function ProfileControls() {
+  useLocale();
   const [rules, setRules] = useState(false);
-  const blocks = useResource<{ id: string; name: string }[]>("/blocks", []),
+  const blocks = useResource<
+      {
+        id: string;
+        name: string;
+      }[]
+    >("/blocks", []),
     form = useSubmission();
   return (
     <section className="profile-controls">
       <h3>
         <ShieldCheck size={19} />
-        Управление аккаунтом
+        {p("accountControls")}
       </h3>
       {blocks.data.length > 0 && (
         <div className="blocked-list">
@@ -120,7 +96,7 @@ export function ProfileControls() {
                   })
                 }
               >
-                Разблокировать
+                {p("unblock")}
               </button>
             </div>
           ))}
@@ -128,7 +104,7 @@ export function ProfileControls() {
       )}
       <ErrorNotice message={form.error || blocks.error} />
       <button className="text-button" onClick={() => setRules(true)}>
-        Правила и данные
+        {p("rulesAndData")}
       </button>
       <button
         className="text-button"
@@ -141,13 +117,12 @@ export function ProfileControls() {
         }
       >
         <LogOut size={16} />
-        Выйти из аккаунта
+        {p("signOut")}
       </button>
       {rules && <Rules close={() => setRules(false)} />}
     </section>
   );
 }
-
 export function BookingAppeal({
   booking,
   reload,
@@ -155,6 +130,7 @@ export function BookingAppeal({
   booking: Booking;
   reload: () => Promise<void>;
 }) {
+  useLocale();
   const form = useSubmission();
   return (
     <section className="appeal-section">
@@ -162,7 +138,8 @@ export function BookingAppeal({
         <div className="notice" key={appeal.id}>
           <div>
             <strong>
-              Апелляция: {statusName[appeal.status] || appeal.status}
+              {p("appeal") + " "}
+              {statusName[appeal.status] || appeal.status}
             </strong>
             <p>{appeal.reason}</p>
             {appeal.resolution_reason && <p>{appeal.resolution_reason}</p>}
@@ -172,21 +149,18 @@ export function BookingAppeal({
       {["resolved", "completed"].includes(booking.status) &&
         !booking.appeals?.length && (
           <details className="problem-details">
-            <summary>Не согласен с результатом обмена</summary>
-            <p className="field-hint">
-              Апелляция доступна в течение 7 дней после расчёта по обмену. Её
-              рассматривает другой модератор.
-            </p>
+            <summary>{p("disagreeWithTheOutcome")}</summary>
+            <p className="field-hint">{p("youCanAppealWithin7DaysOf")}</p>
             <form
               onSubmit={form.submit(async (data) => {
                 await post(`/bookings/${booking.id}/appeal`, {
                   text: data.get("text"),
                 });
                 await reload();
-                form.setSuccess("Апелляция передана на рассмотрение.");
+                form.setSuccess(p("appealSentForReview"));
               })}
             >
-              <Field label="Что нужно пересмотреть">
+              <Field label={p("whatShouldBeReconsidered")}>
                 <textarea
                   name="text"
                   required
@@ -199,7 +173,7 @@ export function BookingAppeal({
               {form.success ? (
                 <Success>{form.success}</Success>
               ) : (
-                <Submit busy={form.busy}>Подать апелляцию</Submit>
+                <Submit busy={form.busy}>{p("submitAppeal")}</Submit>
               )}
             </form>
           </details>
@@ -207,7 +181,6 @@ export function BookingAppeal({
     </section>
   );
 }
-
 export function PrivateEvidence({
   booking,
   reload,
@@ -215,25 +188,23 @@ export function PrivateEvidence({
   booking: Booking;
   reload: () => Promise<void>;
 }) {
+  useLocale();
   const form = useSubmission();
   if (!["disputed", "review"].includes(booking.status)) return null;
   return (
     <details className="problem-details">
-      <summary>Передать доказательство модератору</summary>
-      <p className="field-hint">
-        Сообщение увидят только ты и независимый модератор. Добавь факты и
-        ссылки на материалы.
-      </p>
+      <summary>{p("shareEvidenceWithAModerator")}</summary>
+      <p className="field-hint">{p("onlyYouAndAnIndependentModeratorCan")}</p>
       <form
         onSubmit={form.submit(async (data) => {
           await post(`/bookings/${booking.id}/evidence`, {
             text: data.get("text"),
           });
           await reload();
-          form.setSuccess("Доказательство сохранено для модератора.");
+          form.setSuccess(p("evidenceSavedForTheModerator"));
         })}
       >
-        <Field label="Доказательство">
+        <Field label={p("evidence2")}>
           <textarea
             name="text"
             minLength={10}
@@ -246,13 +217,12 @@ export function PrivateEvidence({
         {form.success ? (
           <Success>{form.success}</Success>
         ) : (
-          <Submit busy={form.busy}>Передать модератору</Submit>
+          <Submit busy={form.busy}>{p("sendToModerator")}</Submit>
         )}
       </form>
     </details>
   );
 }
-
 export function TaskModerationActions({
   task,
   saved,
@@ -260,6 +230,7 @@ export function TaskModerationActions({
   task: any;
   saved: () => Promise<void>;
 }) {
+  useLocale();
   const form = useSubmission();
   if (!["open", "submitted"].includes(task.status)) return null;
   const returning = task.status === "submitted";
@@ -267,8 +238,8 @@ export function TaskModerationActions({
     <details className="problem-details">
       <summary>
         {returning
-          ? "Вернуть результат на доработку"
-          : "Снять задание и освободить резерв"}
+          ? p("requestChangesToTheResult")
+          : p("removeTaskAndReleaseItsHold")}
       </summary>
       <form
         onSubmit={form.submit(async (data) => {
@@ -279,12 +250,14 @@ export function TaskModerationActions({
           await saved();
           form.setSuccess(
             returning
-              ? "Задание возвращено исполнителю."
-              : "Задание снято. Резерв освобождён.",
+              ? p("taskReturnedToTheWorker")
+              : p("taskRemovedItsHoldIsReleased"),
           );
         })}
       >
-        <Field label={returning ? "Что нужно исправить" : "Причина отмены"}>
+        <Field
+          label={returning ? p("whatNeedsToChange") : p("cancellationReason")}
+        >
           <textarea
             name="text"
             minLength={10}
@@ -298,52 +271,54 @@ export function TaskModerationActions({
           <Success>{form.success}</Success>
         ) : (
           <Submit busy={form.busy}>
-            {returning ? "Вернуть на доработку" : "Снять задание"}
+            {returning ? p("requestChanges") : p("removeTask")}
           </Submit>
         )}
       </form>
     </details>
   );
 }
-
 export function RestrictParticipant({ booking }: { booking: Booking }) {
+  useLocale();
   const form = useSubmission();
   return (
     <details className="problem-details">
-      <summary>Ограничения аккаунта</summary>
+      <summary>{p("accountRestrictions")}</summary>
       <form
         onSubmit={form.submit(async (data) => {
           await post(`/moderation/users/${data.get("subject")}/restrict`, {
             suspended: data.get("action") === "restrict",
             reason: data.get("reason"),
           });
-          form.setSuccess("Ограничения аккаунта обновлены.");
+          form.setSuccess(p("accountRestrictionsUpdated"));
         })}
       >
-        <Field label="Участник">
+        <Field label={p("participant")}>
           <select name="subject">
             <option value={booking.customer_id}>
-              {booking.customer_name} · заказчик
+              {booking.customer_name}
+              {" " + p("customer")}
             </option>
             <option value={booking.provider_id}>
-              {booking.provider_name} · исполнитель
+              {booking.provider_name}
+              {" " + p("provider")}
             </option>
           </select>
         </Field>
-        <Field label="Действие">
+        <Field label={p("action")}>
           <select name="action">
-            <option value="restrict">Приостановить новые обмены</option>
-            <option value="restore">Восстановить доступ</option>
+            <option value="restrict">{p("suspendNewExchanges")}</option>
+            <option value="restore">{p("restoreAccess")}</option>
           </select>
         </Field>
-        <Field label="Основание">
+        <Field label={p("reason")}>
           <textarea name="reason" required minLength={10} maxLength={2000} />
         </Field>
         <ErrorNotice message={form.error} />
         {form.success ? (
           <Success>{form.success}</Success>
         ) : (
-          <Submit busy={form.busy}>Применить решение</Submit>
+          <Submit busy={form.busy}>{p("applyDecision")}</Submit>
         )}
       </form>
     </details>
