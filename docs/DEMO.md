@@ -1,6 +1,8 @@
-# Recorded demo
+# Recorded demo — v2
 
 [Watch PAY IT FWD — 77-second demo](demo/pay-it-fwd-demo.mp4)
+
+This earlier recording predates Time Bridge, the 3D hourglass and the latest authentication transitions. It documents the v2 lifecycle. No new recording was made for the subsequent revision.
 
 The completed file is `docs/demo/pay-it-fwd-demo.mp4`: **76.933333 seconds**, 1440 × 1010, H.264, 3,260,415 bytes. It has English on-screen captions and no audio track.
 

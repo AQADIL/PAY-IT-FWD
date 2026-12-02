@@ -1,4 +1,4 @@
-# PAY IT FWD design system — v2
+# PAY IT FWD design system — time and contribution
 
 This records the implemented source after the orange/neutral redesign. It is a maintenance contract, not a claim that every screen has passed visual acceptance. The current rendered-check boundary is recorded in [VERIFICATION.md](docs/VERIFICATION.md).
 
@@ -16,7 +16,7 @@ The user rejected photographs of people. No people photography, invented testimo
 
 ## Palette
 
-The source of truth is `frontend/src/style.css`; the landing has its own `landing-v2.css` composition.
+The source of truth is `frontend/src/style.css`; the landing uses `landing-v2.css` for its base composition and `landing-experience.css` for the pinned hourglass and FAQ.
 
 | Role | Light | Dark |
 | --- | --- | --- |
@@ -39,19 +39,27 @@ The landing uses large balanced headings with short body measures. The applicati
 
 ## Surfaces
 
-The landing leads with one clear promise and the mascot. A scroll-driven give → earn → receive sequence explains the loop. A public calculator calls the actual quote API as duration and score controls change; an unavailable server produces an error rather than a fabricated price. Goal-planning and trust sections lead into registration.
+The landing leads with one clear promise and the mascot. A large Three.js glass hourglass follows four scroll stages: zero balance, contribution, confirmation and passing earned time onward. Sand levels are derived from a shared volume target; grains move with scroll progress. The chapter rail permits direct keyboard-accessible navigation. Reduced motion presents all four chapters in normal document flow. The old category ribbon is removed; actual configured categories appear in the FAQ. A public calculator calls the actual quote API as duration and score controls change; an unavailable server produces an error rather than a fabricated price. Time Bridge, trust and first-exchange questions lead into registration.
 
-Authentication is a two-step registration guide: about you, then account protection and consent. Existing members have a separate login view. Language/theme choices remain available, passwords can be revealed deliberately, and consent links to exchange/data terms.
+Authentication is a two-step registration guide: about you, then account protection and consent. Existing members have a separate login view. The form height and active tab morph through Motion shared layouts; outgoing panels become inert immediately and field values remain in controlled state. An orange curtain no longer covers the form. Language/theme choices remain available, passwords can be revealed deliberately, and consent links to exchange/data terms.
 
-The signed-in desktop layout uses a navigation rail and top balance control. Mobile puts primary navigation at the bottom. Profile links expose rules, blocked users and the community/moderation routes available to that account. Ordinary member and moderator views must follow backend permissions.
+The signed-in desktop layout uses a navigation rail and top balance control. Mobile puts five primary destinations at the bottom, including Bridge. The desktop Time Bridge entry receives a restrained orange route motif and Fwd guide. Community earning remains reachable from Bridge, wallet and profile. Profile links expose rules, blocked users and the community/moderation routes available to that account. Ordinary member and moderator views must follow backend permissions.
 
 Offer details show scope and a quoted amount before booking. Booking views retain the correct action during `awaiting_confirmation`. Moderation exposes private evidence to eligible reviewers before a decision. Wallet entries are real journal data; empty states invite a real first contribution.
 
 ## Motion
 
+The hourglass bundle loads near the scene, pixel density is capped, off-screen rendering pauses and unchanged frames do not redraw. A non-WebGL fallback preserves the full text explanation. No model or external environment-map download is required.
+
 Motion connects scroll position to the explanation and mascot stage, animates short route/result transitions, and supplies quiet control feedback. Transaction feedback remains immediate. Reduced-motion handling exists in Motion and CSS; no effect should delay a confirmation or hide a failure.
 
 A scroll animation explains the loop; it does not imply a live balance increase. Illustrative hour tokens remain separate from the member wallet.
+
+## Time Bridge
+
+This is an operating surface, not a promotional dashboard. The wallet, selected service, gap, tasks and reserve values come from the authenticated API. An authored bridge connects the current balance to the desired service. The route can be ready, earn-first, shortfall, awaiting a target or unavailable pending fund review. Future earnings do not appear as spendable balance. A failed target request hides the previous route.
+
+AI contribution drafting has one purpose: help a member articulate a modest service. The response opens an editable three-step publishing flow; it never publishes automatically. Do not imply that a draft proves expertise.
 
 ## Required states
 

@@ -43,3 +43,12 @@ Ledger invariant sum posted credits/debits zero including fund. Own transfer pro
 
 ## Design brief
 High-craft humane contemporary service exchange. The current v2 world uses off-white/ink neutrals, orange accents and neutral charcoal dark surfaces. Original cartoon mascot Fwd takes the form of an hourglass passing time onward. Generated character illustrations support the landing, guided registration and goal planning; consistent SVG poses provide contextual guidance and empty states. Do not use photographs of people. Light and dark, reduced motion, mobile bottom navigation, desktop rail/topbar. Landing scrollytelling and the real public quote calculator are separated from efficient authenticated tasks. Registration uses a two-step guide. Every route needs empty/loading/error/success states. No fake service data, statistics or testimonials for decoration. Empty states encourage actual first contributions. The authenticated shell exposes member and authorized moderation workflows. Avoid excess pills/cards and gradient headings. Typography supports all three locales, with generous headings and tabular FH. No dead buttons.
+
+
+## Time Bridge and first contributions
+
+Time Bridge is a read-only route from the current wallet to a selected eligible service. It calculates the FH gap in integer units and chooses a combination of available community tasks that minimizes stated work minutes, then excess FH. It uses a bounded 0/1 dynamic program (200 tasks, 100 FH search ceiling) and discloses when its search is incomplete. Claimed work is not earned balance. Work is sequential, approval wait is not counted as work time, and recommendations reserve neither tasks nor services.
+
+The fund panel shows actual remaining approved founder service backing, issued obligations, task reservations and available headroom. No sign-up credits or cash conversion were added. Founders' service promises are recorded obligations, not insurance. Missing backing or tasks produces an honest launch state.
+
+Claude can propose one small online service from member-stated skills. Its structured output is validated, its duration and FH are checked by the server, and the person edits the draft before explicitly submitting it for independent moderation. Draft generation cannot issue FH, change roles, certify skills or publish a service.

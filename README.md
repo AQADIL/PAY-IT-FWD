@@ -6,23 +6,28 @@ PAY IT FWD is a working service-exchange pilot. Members earn FH through complete
 
 ![PAY IT FWD landing page](docs/screenshots/landing.png)
 
-[Guided registration](docs/screenshots/auth.png) · [Mobile application](docs/screenshots/mobile.png)
+[Time Bridge](docs/screenshots/bridge.png) · [Scroll-driven hourglass](docs/screenshots/hourglass.png) · [Guided registration](docs/screenshots/auth.png) · [Mobile application](docs/screenshots/mobile.png)
 
-[Watch the 77-second demo](docs/demo/pay-it-fwd-demo.mp4) — English captions, no audio; isolated test accounts and simulated service delivery are labeled throughout.
+The Bridge and mobile captures show explicitly named isolated QA records, not real customer activity.
+
+[Earlier 77-second demo](docs/demo/pay-it-fwd-demo.mp4) — shows the v2 exchange lifecycle, before Time Bridge and the 3D landing revision. English captions, no audio; isolated test accounts and simulated service delivery are labeled throughout. No new video was recorded for this revision.
 
 Built for **Claude Code Build Day Astana · Breakthrough · original idea**.
 
 ## What is implemented
 
 - English by default, with Kazakh and Russian switching across the interface, API messages and Claude responses.
-- A guided two-step sign-up, an original hourglass mascot, orange accents, neutral light/dark themes and mobile bottom navigation.
+- A large scroll-controlled 3D hourglass, a first-exchange FAQ, an original mascot, neutral light/dark themes and mobile bottom navigation.
+- Shared-layout login/sign-up transitions, with retained inputs, native validation and reduced-motion support.
+- **Time Bridge:** choose a real service, see the FH gap and a minimum-work-time combination of available community tasks. Current fund backing and commitments remain visible.
+- **Find my contribution:** Claude turns stated skills into an editable offer draft, with a server-calculated quote and mandatory human moderation.
 - Service publishing with a server-calculated quote and independent moderation.
 - A founder-backed first-earnings fund with two distinct founder approvals.
 - Booking holds, dual start/completion, cancellation, no-show reports, private dispute evidence and independent appeals.
 - Blinded reviews, member blocking, account restrictions and a background expiry/review worker.
 - A bounded Claude planner and quote assistant, plus a read-only financial integrity auditor.
 
-There are no seeded production users, balances, reviews or exchanges. A new member starts at zero. The redesigned v2 booking lifecycle and responsive browser checks passed; see [verification](docs/VERIFICATION.md) for their exact scope. No physical-phone test or public deployment is claimed.
+There are no seeded production users, balances, reviews or exchanges. A new member starts at zero. The v2 booking lifecycle and the subsequent Time Bridge, authentication and landing checks are recorded separately; see [verification](docs/VERIFICATION.md) for their exact scope. No physical-phone test or public deployment is claimed.
 
 ## Run locally
 
