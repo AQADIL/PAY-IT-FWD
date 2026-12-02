@@ -56,8 +56,14 @@ Set `DEMO_PASSWORD` before the first startup to use the sample founder accounts 
 | **Guided account creation** | **An editable contribution based on your skills** |
 | ![Authentication](docs/screenshots/auth.png) | ![Claude contribution draft](docs/screenshots/contribution.png) |
 
+### Explore practical help
+
+![Illustrated catalogue with eighteen offers per page](docs/screenshots/catalog.png)
+
 <details>
-<summary>Mobile interface</summary>
+<summary>Mobile catalogue and Time Bridge</summary>
+<br />
+<img src="docs/screenshots/catalog-mobile.png" width="300" alt="Illustrated mobile catalogue" />
 <br />
 <img src="docs/screenshots/mobile.png" width="300" alt="Time Bridge on mobile" />
 </details>
